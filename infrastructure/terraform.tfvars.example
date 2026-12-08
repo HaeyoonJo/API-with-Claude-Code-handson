@@ -1,0 +1,24 @@
+# Template for infrastructure/terraform.tfvars
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars is gitignored and must never be committed: it holds a real password.
+# This .example file is committed on purpose and must only ever contain placeholders.
+#
+# Alternatively, skip the file entirely and export the values at apply time:
+#   export TF_VAR_cognito_test_user_email="..."
+#   export TF_VAR_cognito_test_user_password="$(aws secretsmanager get-secret-value \
+#     --secret-id workshop/test-user --query SecretString --output text)"
+#
+# See docs/ONBOARDING.md section 9 for how secrets are shared across the team.
+
+# Email address, and sign-in username, of the Cognito test user used to mint access tokens.
+cognito_test_user_email = "workshop-tester@example.com"
+
+# Permanent password for the Cognito test user.
+# Must satisfy the Cognito user pool's password policy. Do NOT put the real value here.
+cognito_test_user_password = "<REPLACE_ME>"
+
+# Optional. Defaults to "workshop". Every resource name starts with this prefix, and the
+# AWS account's policy only permits resources whose names carry it.
+# workshop_stack_base_name = "workshop"

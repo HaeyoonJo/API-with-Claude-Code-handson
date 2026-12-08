@@ -2,6 +2,10 @@
 
 ## Spec-driven development using Claude Code
 
+> **New to this project? Read [docs/ONBOARDING.md](docs/ONBOARDING.md) first.** It covers how
+> Terraform state and secrets are handled, what is deliberately kept out of git, and how to migrate
+> from local state to a shared backend when more than one person works on the stack.
+
 ### Converstation
 
   If you want the raw, complete record instead, this session is already on disk
