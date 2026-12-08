@@ -65,8 +65,8 @@ tfplan
 
 ```bash
 # 1. Clone and change into the repo
-git clone https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git
-cd API-with-Claude-Code-handson
+git clone https://github.com/HaeyoonJo/claude-code-serverless-api.git
+cd claude-code-serverless-api
 
 # 2. Region comes from the environment — never hardcoded in the Terraform
 export AWS_REGION=<the stack's region>        # ask the current operator

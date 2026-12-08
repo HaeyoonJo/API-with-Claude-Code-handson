@@ -1,4 +1,4 @@
-# API-with-Claude-Code-handson
+# claude-code-serverless-api
 
 ## Spec-driven development using Claude Code
 
