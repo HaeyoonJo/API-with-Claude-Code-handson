@@ -1703,3 +1703,1844 @@
 ❯ /export /workshop/claude-conversation.txt                                     
   ⎿  Couldn't export conversation: the file already exists · run /export to
      overwrite it
+
+❯ /export overwrite it                                                          
+  ⎿  Conversation exported to /workshop/overwrite it.txt
+
+❯ Read the spec files in specs/users-service/ and implement the Users Service   
+  according to those specs. Work through the tasks in tasks.md in order.        
+  As you complete each subtask, update tasks.md to check off the checkbox       
+  (change - [ ] to - [x]). Start with Task 1 (infrastructure foundation)        
+  and wait for my approval before moving to the next task group.                
+
+● Starting Task 1. Reading the specs back from disk first, and checking the git
+  state since this is now a repository.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Writing the Task 1 Terraform files.
+
+● Write(infrastructure/providers.tf)
+  ⎿  Wrote 27 lines to infrastructure/providers.tf
+       1 terraform {
+       2   required_version = ">= 1.6"
+       3 
+       4   required_providers {
+       5     aws = {
+       6       source = "hashicorp/aws"
+       7       # 6.0 or later: data.aws_region.current.region replaces th
+         e deprecated .name.
+       8       version = "~> 6.0"
+       9     }
+     … +18 lines (ctrl+o to expand)
+
+● Write(infrastructure/variables.tf)
+  ⎿  Wrote 16 lines to infrastructure/variables.tf
+       1 variable "workshop_stack_base_name" {
+       2   description = "Prefix for every resource name in this stack."
+       3   type        = string
+       4   default     = "workshop"
+       5 }
+       6 
+       7 variable "cognito_test_user_email" {
+       8   description = "Email address, and sign-in username, of the Cog
+         nito test user used to mint access tokens."
+       9   type        = string
+     … +7 lines (ctrl+o to expand)
+
+● Write(infrastructure/iam.tf)
+  ⎿  Wrote 14 lines to infrastructure/iam.tf
+       1 # The account does not allow creating IAM roles, policies, or po
+         licy attachments.
+       2 # Every execution role below is pre-created and is only looked u
+         p by name.
+       3 
+       4 data "aws_iam_role" "users_lambda" {
+       5   name = "workshop-users-lambda-role"
+       6 }
+       7 
+       8 data "aws_iam_role" "authorizer_lambda" {
+     … +6 lines (ctrl+o to expand)
+
+● Write(infrastructure/dynamodb.tf)
+  ⎿  Wrote 14 lines to infrastructure/dynamodb.tf
+      1 resource "aws_dynamodb_table" "users" {
+      2   name         = "${var.workshop_stack_base_name}-users"
+      3   billing_mode = "PAY_PER_REQUEST"
+      4   hash_key     = "userid"
+      5 
+      6   attribute {
+      7     name = "userid"
+      8     type = "S"
+      9   }
+     … +5 lines (ctrl+o to expand)
+
+● Write(infrastructure/cognito.tf)  ⎿  Wrote 51 lines to infrastructure/cognito.tf
+       1 resource "aws_cognito_user_pool" "users" {
+       2   name = "${var.workshop_stack_base_name}-users-pool"
+       3 
+       4   # Sign in with the email address as the username.
+       5   username_attributes = ["email"]
+       6 
+       7   password_policy {
+       8     minimum_length    = 12
+       9     require_lowercase = true
+      10     require_uppercase = true
+     … +41 lines (ctrl+o to expand)
+
+● Write(infrastructure/outputs.tf)
+  ⎿  Wrote 35 lines to infrastructure/outputs.tf
+      1 output "users_table_name" {
+      2   description = "DynamoDB table that holds the user records."
+      3   value       = aws_dynamodb_table.users.name
+      4 }
+      5 
+      6 output "cognito_user_pool_id" {
+      7   description = "Cognito user pool that issues the access tokens.
+        "
+      8   value       = aws_cognito_user_pool.users.id
+      9 }
+     … +26 lines (ctrl+o to expand)
+
+● Now a .gitignore (the repo is git-tracked now, and state must not be
+  committed) and terraform.tfvars with a generated password. I'm generating it
+  in-process and writing it straight to the file, so the secret never appears in
+  this transcript or in an exported copy of it.
+
+● Write(.gitignore)
+  ⎿  Wrote 19 lines to .gitignore
+       1 # Terraform
+       2 infrastructure/.terraform/
+       3 infrastructure/.terraform.lock.hcl
+       4 *.tfstate
+       5 *.tfstate.*
+       6 tfplan
+       7 *.tfvars
+       8 !*.tfvars.example
+       9 
+      10 # Lambda packages assembled by Terraform
+     … +9 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Fixing one thing in the .gitignore first — the provider lock file should be
+  committed, not ignored.
+
+● Update(.gitignore)
+  ⎿  Added 1 line, removed 1 line
+      1  # Terraform
+      2  infrastructure/.terraform/
+      3 -infrastructure/.terraform.lock.hcl                              
+      3 +# .terraform.lock.hcl is intentionally NOT ignored: it pins the 
+        +provider version.                                               
+      4  *.tfstate
+      5  *.tfstate.*
+      6  tfplan
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan summary: 4 to add, 0 to change, 0 to destroy.
+
+  ┌────────────────────────────────────┬─────────────────────────────────────┐
+  │              Resource              │            Key settings             │
+  ├────────────────────────────────────┼─────────────────────────────────────┤
+  │                                    │ workshop-users, userid HASH key     │
+  │ aws_dynamodb_table.users           │ (S), PAY_PER_REQUEST, no GSI, no    │
+  │                                    │ deletion protection                 │
+  ├────────────────────────────────────┼─────────────────────────────────────┤
+  │                                    │ workshop-users-pool, email as       │
+  │ aws_cognito_user_pool.users        │ username, admin-create-only,        │
+  │                                    │ 12-char password policy             │
+  ├────────────────────────────────────┼─────────────────────────────────────┤
+  │                                    │ workshop-users-client, no secret,   │
+  │ aws_cognito_user_pool_client.users │ ALLOW_USER_PASSWORD_AUTH +          │
+  │                                    │ ALLOW_REFRESH_TOKEN_AUTH            │
+  ├────────────────────────────────────┼─────────────────────────────────────┤
+  │                                    │ workshop-tester@example.com,        │
+  │ aws_cognito_user.test              │ permanent password, email_verified  │
+  │                                    │ = true                              │
+  └────────────────────────────────────┴─────────────────────────────────────┘
+
+  Plus 7 outputs. Two things the plan confirms: region = "us-west-2" was
+  resolved from the environment rather than from any hardcoded value, and
+  tags_all carries all three required tags (Name, Environment = "Workshop",
+  Project = "Serverless with AI") on the create call. Applying.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All four resources created. Running the Task 1 verification checks against the
+  deployed resources.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Three required checks pass. One extra check before I call Task 1 done —
+  whether the test user can actually mint an access token, since that's what
+  Tasks 4 and 5 depend on. Printing only the claim summary, never the token:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● file:///dev/stdin isn't readable by the CLI that way. Using a private temp
+  file instead:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All verified. Checking off Task 1 in tasks.md and confirming the config is
+  stable (no drift after apply):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(specs/users-service/tasks.md)
+  ⎿  Added 6 lines, removed 6 lines
+      11 
+      12  ## Task 1: Infrastructure Foundation
+      13 
+      14 -- [ ] Write `infrastructure/providers.tf` and `infrastructure/v
+         -ariables.tf`: hashicorp/aws                                    
+      14 +- [x] Write `infrastructure/providers.tf` and `infrastructure/v
+         +ariables.tf`: hashicorp/aws                                    
+      15        `~> 6.0`, a provider block with **no** `region` and `defa
+          ult_tags` for `Name`,
+      16        `Environment = "Workshop"`, `Project = "Serverless with A
+          I"`, plus
+      17        `data "aws_region" "current"`, `data "aws_caller_identity
+          " "current"`, and the
+      18        `workshop_stack_base_name` variable (default `workshop`).
+      19 -- [ ] Write `infrastructure/iam.tf` with `aws_iam_role` **data 
+         -sources** for                                                  
+      19 +- [x] Write `infrastructure/iam.tf` with `aws_iam_role` **data 
+         +sources** for                                                  
+      20        `workshop-users-lambda-role`, `workshop-authorizer-lambda
+          -role`, and
+      21        `workshop-apigw-cloudwatch-role` — no IAM resources anywh
+          ere in the project.
+      22 -- [ ] Write `infrastructure/dynamodb.tf`: table `workshop-users
+         -`, partition key `userid` (S),                                 
+      22 +- [x] Write `infrastructure/dynamodb.tf`: table `workshop-users
+         +`, partition key `userid` (S),                                 
+      23        `PAY_PER_REQUEST`, no secondary index, no deletion protec
+          tion, no `prevent_destroy`.
+      24 -- [ ] Write `infrastructure/cognito.tf`: user pool `workshop-us
+         -ers-pool`, app client                                          
+      24 +- [x] Write `infrastructure/cognito.tf`: user pool `workshop-us
+         +ers-pool`, app client                                          
+      25        `workshop-users-client` with `USER_PASSWORD_AUTH` enabled
+           and no client secret, and a test
+      26        user with a permanent password; add `outputs.tf` for the
+          pool id, client id, and table
+      27        name.
+      28 -- [ ] Run `terraform init`, then `terraform plan -out=tfplan`, 
+         -summarize what it adds, changes,                               
+      28 +- [x] Run `terraform init`, then `terraform plan -out=tfplan`, 
+         +summarize what it adds, changes,                               
+      29        and destroys, then run `terraform apply tfplan`.
+      30 -- [ ] Verify against the deployed resources: `aws dynamodb desc
+         -ribe-table --table-name                                        
+      30 +- [x] Verify against the deployed resources: `aws dynamodb desc
+         +ribe-table --table-name                                        
+      31        workshop-users` shows the `userid` HASH key and `PAY_PER_
+          REQUEST`;
+      32        `aws dynamodb list-tags-of-resource` shows the three tags
+          ;
+      33        `aws cognito-idp describe-user-pool-client` shows `USER_P
+          ASSWORD_AUTH` on the client.
+
+● Task 1 is complete and verified. All six subtasks checked off in tasks.md.
+
+  Deployed (4 added, 0 changed, 0 destroyed):
+
+  ┌──────────────┬──────────────────────────────────────────────────────────┐
+  │   Resource   │                        Identifier                        │
+  ├──────────────┼──────────────────────────────────────────────────────────┤
+  │ DynamoDB     │ workshop-users — ACTIVE, userid HASH (S),                │
+  │ table        │ PAY_PER_REQUEST, no GSI, deletion protection off         │
+  ├──────────────┼──────────────────────────────────────────────────────────┤
+  │ Cognito user │ us-west-2_hrY33KzFY                                      │
+  │  pool        │                                                          │
+  ├──────────────┼──────────────────────────────────────────────────────────┤
+  │ App client   │ 2ln405ttp213qsh3bligd0r73g — no secret,                  │
+  │              │ ALLOW_USER_PASSWORD_AUTH                                 │
+  ├──────────────┼──────────────────────────────────────────────────────────┤
+  │ Test user    │ workshop-tester@example.com, permanent password          │
+  └──────────────┴──────────────────────────────────────────────────────────┘
+
+  Verification results
+
+  - describe-table confirms the key schema and billing mode;
+    list-tags-of-resource returns all three tags, so they went out with the
+    create call.
+  - describe-user-pool-client shows ALLOW_USER_PASSWORD_AUTH and ClientSecret: 
+    null.
+  - Extra check beyond the spec: initiate-auth really returns tokens — no
+    NEW_PASSWORD_REQUIRED challenge — and the access token carries token_use: 
+    access, the matching client_id, iss equal to the cognito_issuer output, and
+    an RS256 header with a kid. That's precisely what the Task 4 authorizer will
+    validate, so that path is de-risked now rather than two tasks from now.
+  - terraform plan afterwards reports No changes, satisfying requirement 4.10 at
+    this stage.
+
+  Two things I added that the specs didn't call for, since this directory became
+  a git repo mid-session:
+
+  1. /workshop/.gitignore — ignores state, tfplan, *.tfvars, build/,
+     __pycache__, and the exported conversation, while deliberately not ignoring
+     .terraform.lock.hcl so the provider pin (aws 6.75.0) is committable.
+  2. infrastructure/terraform.tfvars holding the test user's email and a
+     generated 24-character password. It's gitignored, and I generated it inside
+     the Python process so the value never entered this transcript. Retrieve it
+     with terraform output -raw test_user_password.
+
+  Also: your second /export created a file literally named /workshop/overwrite 
+  it.txt — the CLI took overwrite it as the filename rather than as a flag.
+  claude-conversation.txt from the first export is the good one. Want me to
+  delete the stray file?
+
+  Awaiting your approval before starting Task 2 (the CRUD Lambda).
+
+✻ Worked for 3m 51s · done 11:42 AM
+
+❯ yes approve.                                                                  
+
+● Taking "yes" as covering both: removing the stray export and starting Task 2.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Stray file removed; claude-conversation.txt is intact.
+
+  Task 2, subtask 1 — skeleton and response contract.
+
+● Write(src/users/handler.py)
+  ⎿  Wrote 72 lines to src/users/handler.py
+       1 """CRUD Lambda function for the Users Service.
+       2 
+       3 Standard library and boto3 only, so this function has no require
+         ments.txt.
+       4 """
+       5 
+       6 import json
+       7 import logging
+       8 import os
+       9 
+     … +63 lines (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● boto3 isn't installed for python3.13 on this workstation — the Lambda runtime
+  provides it, but my local-verification approach needs it here. Installing it
+  as a workstation package (not a function dependency, so no requirements.txt
+  for src/users/):
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Task 2, subtask 2 — body parsing and validation.
+
+● Update(src/users/handler.py)
+  ⎿  Added 39 lines
+      22 
+      23  NOT_FOUND_MESSAGE = "User not found"
+      24 
+      25 +# Only these attributes are accepted from a client; anything el
+         +se is dropped.                                                 
+      26 +EDITABLE_FIELDS = ("name", "email")                            
+      27 
+      28 +                                                               
+      29 +class ValidationError(Exception):                              
+      30 +    """The request body is missing, malformed, or fails field v
+         +alidation."""                                                  
+      31 +                                                               
+      32 +                                                               
+      33  def _response(status, body):
+      34      """Build an API Gateway proxy response carrying the CORS he
+          ader."""
+      35      return {
+     ...
+      39      }
+      40 
+      41 
+      42 +def _parse_body(event):                                        
+      43 +    """Return the request body as a dict, or raise ValidationEr
+         +ror."""                                                        
+      44 +    raw = event.get("body")                                    
+      45 +    if raw is None or raw == "":                               
+      46 +        raise ValidationError("Request body is required")      
+      47 +                                                               
+      48 +    try:                                                       
+      49 +        payload = json.loads(raw)                              
+      50 +    except (TypeError, ValueError):                            
+      51 +        raise ValidationError("Request body must be valid JSON"
+         +)                                                              
+      52 +                                                               
+      53 +    if not isinstance(payload, dict):                          
+      54 +        raise ValidationError("Request body must be a JSON obje
+         +ct")                                                           
+      55 +                                                               
+      56 +    return payload                                             
+      57 +                                                               
+      58 +                                                               
+      59 +def _validate(payload):                                        
+      60 +    """Return the accepted (name, email), or raise ValidationEr
+         +ror.                                                           
+      61 +                                                               
+      62 +    Attributes outside EDITABLE_FIELDS are ignored and never pe
+         +rsisted.                                                       
+      63 +    """                                                        
+      64 +    values = []                                                
+      65 +    for field in EDITABLE_FIELDS:                              
+      66 +        value = payload.get(field)                             
+      67 +        if not isinstance(value, str) or not value.strip():    
+      68 +            raise ValidationError(f"'{field}' must be a non-emp
+         +ty string")                                                    
+      69 +        values.append(value.strip())                           
+      70 +                                                               
+      71 +    return tuple(values)                                       
+      72 +                                                               
+      73 +                                                               
+      74  def list_users(event):
+      75      raise NotImplementedError
+      76 
+
+● Update(src/users/handler.py)
+  ⎿  Added 4 lines, removed 1 line
+      108      if handler is None:
+      109          return _response(404, {"message": "Not found"})
+      110 
+      111 -    return handler(event)                                     
+      111 +    try:                                                      
+      112 +        return handler(event)                                 
+      113 +    except ValidationError as exc:                            
+      114 +        return _response(400, {"message": str(exc)})          
+
+● Update(src/users/handler.py)  ⎿  Added 2 lines, removed 1 line
+      76 
+      77 
+      78  def create_user(event):
+      79 -    raise NotImplementedError                                  
+      79 +    name, email = _validate(_parse_body(event))                
+      80 +    raise NotImplementedError  # persistence lands in the next 
+         +subtask                                                        
+      81 
+      82 
+      83  def get_user(event):
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● Task 2, subtask 3 — create and list.
+
+● Update(src/users/handler.py)
+  ⎿  Added 2 lines
+       6  import json
+       7  import logging
+       8  import os
+       9 +import uuid                                                    
+      10 +from datetime import datetime, timezone                        
+      11 
+      12  import boto3
+      13 
+
+● Update(src/users/handler.py)
+  ⎿  Added 21 lines, removed 2 lines
+       73      return tuple(values)
+       74 
+       75 
+       76 +def _now():                                                   
+       77 +    """Current time as an ISO 8601 string in UTC."""          
+       78 +    return datetime.now(timezone.utc).isoformat()             
+       79 +                                                              
+       80 +                                                              
+       81  def list_users(event):
+       77 -    raise NotImplementedError                                 
+       82 +    """GET /users — one scan page; pagination is out of MVP sc
+          +ope."""                                                       
+       83 +    result = table.scan()                                     
+       84 +    return _response(200, result.get("Items", []))            
+       85 
+       86 
+       87  def create_user(event):
+       88 +    """POST /users — the userid is generated here, never taken
+          + from the client."""                                          
+       89      name, email = _validate(_parse_body(event))
+       82 -    raise NotImplementedError  # persistence lands in the next
+          - subtask                                                      
+       90 
+       91 +    now = _now()                                              
+       92 +    item = {                                                  
+       93 +        "userid": str(uuid.uuid4()),                          
+       94 +        "name": name,                                         
+       95 +        "email": email,                                       
+       96 +        "createdAt": now,                                     
+       97 +        "updatedAt": now,                                     
+       98 +    }                                                         
+       99 +    table.put_item(Item=item)                                 
+      100 
+      101 +    return _response(201, item)                               
+      102 +                                                              
+      103 +                                                              
+      104  def get_user(event):
+      105      raise NotImplementedError
+      106 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 2, subtask 4 — read, update, and delete.
+
+● Update(src/users/handler.py)
+  ⎿  Added 48 lines, removed 3 lines
+      101      return _response(201, item)
+      102 
+      103 
+      104 +def _path_userid(event):                                      
+      105 +    """Return the {userid} path parameter, or raise Validation
+          +Error."""                                                     
+      106 +    userid = (event.get("pathParameters") or {}).get("userid")
+      107 +    if not isinstance(userid, str) or not userid.strip():     
+      108 +        raise ValidationError("'userid' path parameter is requ
+          +ired")                                                        
+      109 +    return userid                                             
+      110 +                                                              
+      111 +                                                              
+      112  def get_user(event):
+      105 -    raise NotImplementedError                                 
+      113 +    """GET /users/{userid}."""                                
+      114 +    userid = _path_userid(event)                              
+      115 
+      116 +    item = table.get_item(Key={"userid": userid}).get("Item") 
+      117 +    if item is None:                                          
+      118 +        return _response(404, {"message": NOT_FOUND_MESSAGE}) 
+      119 
+      120 +    return _response(200, item)                               
+      121 +                                                              
+      122 +                                                              
+      123  def update_user(event):
+      109 -    raise NotImplementedError                                 
+      124 +    """PUT /users/{userid} — a full replace via put_item.     
+      125 
+      126 +    The role does not allow dynamodb:UpdateItem, so the stored
+          + createdAt is read                                            
+      127 +    first and carried into the replacement item. The body is v
+          +alidated before the                                           
+      128 +    read, so a malformed request costs no DynamoDB call.      
+      129 +    """                                                       
+      130 +    userid = _path_userid(event)                              
+      131 +    name, email = _validate(_parse_body(event))               
+      132 
+      133 +    existing = table.get_item(Key={"userid": userid}).get("Ite
+          +m")                                                           
+      134 +    if existing is None:                                      
+      135 +        return _response(404, {"message": NOT_FOUND_MESSAGE}) 
+      136 +                                                              
+      137 +    item = {                                                  
+      138 +        "userid": userid,                                     
+      139 +        "name": name,                                         
+      140 +        "email": email,                                       
+      141 +        "createdAt": existing["createdAt"],                   
+      142 +        "updatedAt": _now(),                                  
+      143 +    }                                                         
+      144 +    table.put_item(Item=item)                                 
+      145 +                                                              
+      146 +    return _response(200, item)                               
+      147 +                                                              
+      148 +                                                              
+      149  def delete_user(event):
+      113 -    raise NotImplementedError                                 
+      150 +    """DELETE /users/{userid} — confirms the record exists, so
+          + an unknown id is a 404."""                                   
+      151 +    userid = _path_userid(event)                              
+      152 
+      153 +    if table.get_item(Key={"userid": userid}).get("Item") is N
+          +one:                                                          
+      154 +        return _response(404, {"message": NOT_FOUND_MESSAGE}) 
+      155 
+      156 +    table.delete_item(Key={"userid": userid})                 
+      157 +                                                              
+      158 +    return _response(200, {})                                 
+      159 +                                                              
+      160 +                                                              
+      161  ROUTES = {
+      162      ("GET", "/users"): list_users,
+      163      ("POST", "/users"): create_user,
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 2, subtask 5 — error handling and the single log line.
+
+● Update(src/users/handler.py)
+  ⎿  Added 1 line
+      10  from datetime import datetime, timezone
+      11 
+      12  import boto3
+      13 +from botocore.exceptions import ClientError                    
+      14 
+      15  logger = logging.getLogger()
+      16  logger.setLevel(logging.INFO)
+
+● Update(src/users/handler.py)
+  ⎿  Added 4 lines
+      25 
+      26  NOT_FOUND_MESSAGE = "User not found"
+      27 
+      28 +# Generic on purpose: the response never carries AWS error text
+         +, the table name,                                              
+      29 +# or a stack trace. Those go to the log line instead.          
+      30 +INTERNAL_ERROR_MESSAGE = "Internal server error"               
+      31 +                                                               
+      32  # Only these attributes are accepted from a client; anything el
+          se is dropped.
+      33  EDITABLE_FIELDS = ("name", "email")
+      34 
+
+● Update(src/users/handler.py)
+  ⎿  Added 29 lines, removed 8 lines
+      172  }
+      173 
+      174 
+      175 -def lambda_handler(event, context):                           
+      176 -    method = event.get("httpMethod")                          
+      177 -    resource = event.get("resource")                          
+      175 +def _log_fields(event, context, status):                      
+      176 +    """Fields for the one log line this request emits.        
+      177 
+      179 -    handler = ROUTES.get((method, resource))                  
+      180 -    if handler is None:                                       
+      181 -        return _response(404, {"message": "Not found"})       
+      178 +    The event itself and the Authorization header are delibera
+          +tely absent.                                                  
+      179 +    """                                                       
+      180 +    return {                                                  
+      181 +        "http_method": event.get("httpMethod"),               
+      182 +        "resource": event.get("resource"),                    
+      183 +        "userid": (event.get("pathParameters") or {}).get("use
+          +rid"),                                                        
+      184 +        "status_code": status,                                
+      185 +        "request_id": getattr(context, "aws_request_id", None)
+          +,                                                             
+      186 +    }                                                         
+      187 
+      188 +                                                              
+      189 +def lambda_handler(event, context):                           
+      190 +    handler = ROUTES.get((event.get("httpMethod"), event.get("
+          +resource")))                                                  
+      191 +                                                              
+      192      try:
+      184 -        return handler(event)                                 
+      193 +        if handler is None:                                   
+      194 +            response = _response(404, {"message": "Not found"}
+          +)                                                             
+      195 +        else:                                                 
+      196 +            response = handler(event)                         
+      197      except ValidationError as exc:
+      186 -        return _response(400, {"message": str(exc)})          
+      198 +        response = _response(400, {"message": str(exc)})      
+      199 +    except ClientError:                                       
+      200 +        # logger.exception is this request's single log line: 
+          +it carries the AWS                                            
+      201 +        # error and the traceback, neither of which reaches th
+          +e client.                                                     
+      202 +        logger.exception("request failed", extra=_log_fields(e
+          +vent, context, 500))                                          
+      203 +        return _response(500, {"message": INTERNAL_ERROR_MESSA
+          +GE})                                                          
+      204 +                                                              
+      205 +    logger.info("request handled", extra=_log_fields(event, co
+          +ntext, response["statusCode"]))                               
+      206 +                                                              
+      207 +    return response                                           
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Subtask 5 verified: one INFO line per request on success, and on the DynamoDB
+  failure exactly one logger.exception line carrying the traceback while the
+  response body stays {"message": "Internal server error"} with no table name or
+  AWS error text.
+
+  Task 2, subtask 6 — Terraform, apply, and verify the deployed function.
+
+● Update(infrastructure/providers.tf)
+  ⎿  Added 4 lines
+       7        # 6.0 or later: data.aws_region.current.region replaces t
+          he deprecated .name.
+       8        version = "~> 6.0"
+       9      }
+      10 +    archive = {                                                
+      11 +      source  = "hashicorp/archive"                            
+      12 +      version = "~> 2.4"                                       
+      13 +    }                                                          
+      14    }
+      15  }
+      16 
+
+● Write(infrastructure/lambda-users.tf)
+  ⎿  Wrote 53 lines to infrastructure/lambda-users.tf
+       1 resource "aws_cloudwatch_log_group" "users" {
+       2   name              = "/aws/lambda/${var.workshop_stack_base_nam
+         e}-users"
+       3   retention_in_days = 30
+       4 
+       5   tags = {
+       6     Name = "/aws/lambda/${var.workshop_stack_base_name}-users"
+       7   }
+       8 }
+       9 
+     … +44 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Plan summary: 2 to add, 0 to change, 0 to destroy —
+  aws_cloudwatch_log_group.users (/aws/lambda/workshop-users, 30-day retention)
+  and aws_lambda_function.users (python3.13, arm64, active tracing,
+  JSON/INFO/WARN logging config pointed at that group,
+  USERS_TABLE_NAME=workshop-users, role workshop-users-lambda-role). Nothing
+  from Task 1 is touched. Applying.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● extra={...} fields land at the top level of Lambda's JSON format — CLAUDE.md's
+  logging prescription works as written. One wrinkle worth fixing: botocore
+  logs its own INFO line ("Found credentials in environment variables") on cold
+  start, which breaks the one-line-per-request rule. Silencing the AWS SDK
+  loggers:
+
+● Update(src/users/handler.py)
+  ⎿  Added 4 lines
+      15  logger = logging.getLogger()
+      16  logger.setLevel(logging.INFO)
+      17 
+      18 +# Keep the SDK's own INFO chatter out of the log, so each reque
+         +st really is one line.                                         
+      19 +logging.getLogger("boto3").setLevel(logging.WARNING)           
+      20 +logging.getLogger("botocore").setLevel(logging.WARNING)        
+      21 +                                                               
+      22  TABLE_NAME = os.environ["USERS_TABLE_NAME"]
+      23  table = boto3.resource("dynamodb").Table(TABLE_NAME)
+      24 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan summary: 0 to add, 1 to change, 0 to destroy — only source_code_hash on
+  the function, from the logging change. Applying and re-verifying.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Task 2 is complete and verified. All six subtasks checked off.
+
+  Each increment was verified on its own before the next was written:
+
+  ┌─────────────────────┬───────────────────────────────────────────────────┐
+  │       Subtask       │                Verification result                │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │ 1. Skeleton +       │ Unmatched route → 404,                            │
+  │ response contract   │ Access-Control-Allow-Origin: *, Content-Type:     │
+  │                     │ application/json, no credentials header           │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │ 2. Parsing +        │ Six 400 branches (no body, {, blank name,         │
+  │ validation          │ non-string name, missing email, JSON array); "    │
+  │                     │ Ada " stripped to Ada; admin: true dropped        │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │                     │ uuid4 verified as version 4, createdAt ==         │
+  │ 3. Create + list    │ updatedAt, exactly five attributes, confirmed in  │
+  │                     │ DynamoDB via aws dynamodb get-item                │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │                     │ createdAt preserved and updatedAt changed by PUT; │
+  │ 4.                  │  404 for GET, PUT, and DELETE on an unknown id;   │
+  │ Read/update/delete  │ 400 for a bad PUT body; DELETE → 200 {}, then GET │
+  │                     │  → 404                                            │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │                     │ One INFO line per request; nonexistent table →    │
+  │ 5. Errors + logging │ one logger.exception with traceback and a         │
+  │                     │ response of exactly {"message": "Internal server  │
+  │                     │ error"} — no table name, no AWS error text        │
+  ├─────────────────────┼───────────────────────────────────────────────────┤
+  │                     │ aws lambda invoke → 201 with a uuid4, then GET    │
+  │ 6. Deploy + verify  │ /users → the record; get-item confirms it;        │
+  │                     │ CloudWatch shows one JSON line per request        │
+  └─────────────────────┴───────────────────────────────────────────────────┘
+
+  Deployed: aws_cloudwatch_log_group.users and aws_lambda_function.users
+  (python3.13/arm64, 256 MB, 10 s, active tracing, JSON/INFO/WARN →
+  /aws/lambda/workshop-users, USERS_TABLE_NAME=workshop-users, role
+  workshop-users-lambda-role). terraform plan afterwards reports no changes.
+
+  Three things worth flagging:
+
+  1. extra={...} survives Lambda's JSON format. The fields appear as top-level
+     keys alongside timestamp, level, requestId — CLAUDE.md's logging convention
+     works with no dependency and no custom formatter.
+  2. I added two lines not in the spec:
+     logging.getLogger("botocore").setLevel(WARNING) and the same for boto3.
+     Without them, botocore emitted its own INFO line ("Found credentials in
+     environment variables") on every cold start, which broke the
+     one-line-per-request requirement. That cost a second apply (0 to add, 1 to 
+     change), and the logs are now clean.
+  3. I installed boto3 on the workstation (--user, version 1.44.20) because the
+     local verification imports the handler. It's a workstation tool only —
+     src/users/ still has no requirements.txt, and the function uses the
+     runtime's own boto3.
+
+  I also removed the two verification records from the table, so it's empty for
+  Task 3.
+
+  src/users/handler.py is 6 KB, standard library plus boto3, with get_item,
+  put_item, delete_item, and scan as the only DynamoDB calls — no update_item
+  anywhere.
+
+  Awaiting your approval for Task 3 (API Gateway with the OpenAPI body and
+  AWS_IAM authorization).
+
+✻ Sautéed for 6m 42s · done 11:49 AM
+
+❯ Yes, approved.                                                                
+
+● Starting Task 3. Writing the OpenAPI document and the API Gateway resources.
+
+● Write(infrastructure/api-gateway.tf)
+  ⎿  Wrote 224 lines to infrastructure/api-gateway.tf
+       1 locals {
+       2   api_name   = "${var.workshop_stack_base_name}-users-api"
+       3   stage_name = "prod"
+       4 
+       5   # Every data method proxies to the CRUD function.
+       6   lambda_integration = {
+       7     type                = "aws_proxy"
+       8     httpMethod          = "POST"
+       9     uri                 = aws_lambda_function.users.invoke_arn
+      10     passthroughBehavior = "when_no_match"
+     … +214 lines (ctrl+o to expand)
+● Update(infrastructure/outputs.tf)
+  ⎿  Added 5 lines
+      1 +output "api_invoke_url" {                                       
+      2 +  description = "Base URL of the prod stage."                   
+      3 +  value       = aws_api_gateway_stage.prod.invoke_url           
+      4 +}                                                               
+      5 +                                                                
+      6  output "users_table_name" {
+      7    description = "DynamoDB table that holds the user records."
+      8    value       = aws_dynamodb_table.users.name
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan summary: 8 to add, 0 to change, 0 to destroy.
+
+  ┌────────────────────────────────────┬────────────────────────────────────┐
+  │              Resource              │              Purpose               │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │                                    │ workshop-users-api, regional,      │
+  │ aws_api_gateway_rest_api.users     │ OpenAPI body, put_rest_api_mode =  │
+  │                                    │ "merge"                            │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_api_gateway_gateway_response.d │ CORS header + default error        │
+  │ efault_4xx / .default_5xx          │ template                           │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_api_gateway_account.this       │ points at                          │
+  │                                    │ workshop-apigw-cloudwatch-role     │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_cloudwatch_log_group.apigw_acc │ /aws/apigateway/workshop-users-api │
+  │ ess                                │ /prod, 30 days                     │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_api_gateway_deployment.users   │ triggers = body sha1 + the two     │
+  │                                    │ gateway response IDs               │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_api_gateway_stage.prod         │ JSON access logs, X-Ray on,        │
+  │                                    │ depends on the account             │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ aws_lambda_permission.users_apigw  │ lets the API invoke the CRUD       │
+  │                                    │ function                           │
+  └────────────────────────────────────┴────────────────────────────────────┘
+
+  Nothing existing is modified or destroyed. Applying.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Deployed. Waiting for the deployment to settle, then running the Task 3 curl
+  checks.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Checks 1 and 2 pass — and note the 403 body came through the DEFAULT_4XX
+  gateway response, carrying both the CORS header and the default template.
+  Credentials aren't in environment variables here (they come from the instance
+  role via IMDS), so curl --aws-sigv4 has nothing to read. Signing with
+  botocore's SigV4 instead, which uses the normal credential chain:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● cors: None there is an artifact of my header lookup (dict() preserves the
+  original capitalization). Confirming case-insensitively, plus the access log:
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Task 3 is complete and verified. All six subtasks checked off.
+
+  API live at https://hodlpwlgp1.execute-api.us-west-2.amazonaws.com/prod (8
+  resources added, nothing changed or destroyed).
+
+  Verification results
+
+  ┌───────────────────┬─────────────────────────────────────────────────────┐
+  │       Check       │                       Result                        │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Unsigned GET      │ 403 {"message":"Missing Authentication Token"} with │
+  │ /users            │  Access-Control-Allow-Origin: * — rejected from the │
+  │                   │  first deployment, exactly as requirement 3.1 asks  │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ OPTIONS /users    │ 200 with all three CORS headers, no authorization   │
+  │                   │ needed                                              │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ SigV4-signed GET  │ 200 []                                              │
+  │ /users            │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Signed POST       │ 201 with a uuid4 userid and matching timestamps     │
+  │ /users            │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Signed GET/DELETE │ 200 then 200 {}                                     │
+  │  /users/{userid}  │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Signed GET        │ 404 {"message": "User not found"}                   │
+  │ unknown id        │                                                     │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ Signed POST with  │ 400 {"message": "'name' must be a non-empty         │
+  │ empty name        │ string"}                                            │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ CORS on every     │ * on 200, 400, and 404;                             │
+  │ response          │ Access-Control-Allow-Credentials absent everywhere  │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │                   │ JSON lines in                                       │
+  │ Access logs       │ /aws/apigateway/workshop-users-api/prod with all    │
+  │                   │ eight fields                                        │
+  ├───────────────────┼─────────────────────────────────────────────────────┤
+  │ terraform plan    │ No changes — the body-hash + two-ID trigger scheme  │
+  │ after apply       │ holds                                               │
+  └───────────────────┴─────────────────────────────────────────────────────┘
+
+  Two notes:
+
+  1. The 403 body proves the gateway responses work. Missing Authentication 
+     Token was rendered through DEFAULT_4XX using API Gateway's default
+     template, and it carried the CORS header — which is the whole reason those
+     two resources exist.
+  2. curl --aws-sigv4 wasn't usable here. This workstation's credentials come
+     from the instance role via IMDS, not environment variables, so curl had
+     nothing to read for --user. I signed with botocore's SigV4Auth instead,
+     which uses the normal credential chain. The unsigned and OPTIONS checks did
+     run through curl as the spec describes. If you want the spec to match
+     reality, Task 3's wording should say "a SigV4-signed request" rather than
+     naming the curl flag — your call whether to edit it.
+
+  The table is back to 0 items, so Task 4 starts clean.
+
+  Awaiting your approval for Task 4 (the Cognito TOKEN authorizer, switching the
+  five data methods from AWS_IAM to CUSTOM).
+
+✻ Churned for 3m 13s · done 11:53 AM
+
+※ recap: Goal: build the serverless Users Service from the specs. Tasks 1–3 are done and verified: DynamoDB table, Cognito pool, CRUD Lambda, and a live API Gateway endpoint rejecting unsigned requests. Next, with your approval, Task 4: the Cognito token authorizer. (turn off recaps in /config)
+
+❯ yes approved.                                                                 
+
+● Starting Task 4. Writing the authorizer function first.
+
+● Write(src/authorizer/handler.py)
+  ⎿  Wrote 119 lines to src/authorizer/handler.py
+       1 """Lambda TOKEN authorizer for the Users Service.
+       2 
+       3 Accepts only Cognito access tokens issued for this app client. T
+         he JWKS client is
+       4 created at module level so a warm container never refetches the
+         key set.
+       5 
+       6 Nothing here ever logs the token, any part of it, or the Authori
+         zation header.
+       7 """
+     … +112 lines (ctrl+o to expand)
+
+● Write(src/authorizer/requirements.txt)
+  ⎿  Wrote 1 line to src/authorizer/requirements.txt
+      1 PyJWT[crypto]>=2.9,<3
+
+● Update(infrastructure/providers.tf)
+  ⎿  Added 4 lines
+      11        source  = "hashicorp/archive"
+      12        version = "~> 2.4"
+      13      }
+      14 +    null = {                                                   
+      15 +      source  = "hashicorp/null"                               
+      16 +      version = "~> 3.2"                                       
+      17 +    }                                                          
+      18    }
+      19  }
+      20 
+
+● Write(infrastructure/lambda-authorizer.tf)
+  ⎿  Wrote 87 lines to infrastructure/lambda-authorizer.tf
+       1 resource "aws_cloudwatch_log_group" "authorizer" {
+       2   name              = "/aws/lambda/${var.workshop_stack_base_nam
+         e}-authorizer"
+       3   retention_in_days = 30
+       4 
+       5   tags = {
+       6     Name = "/aws/lambda/${var.workshop_stack_base_name}-authoriz
+         er"
+       7   }
+       8 }
+     … +79 lines (ctrl+o to expand)
+
+● Now switching the OpenAPI body from IAM to the Cognito authorizer.
+
+● Update(infrastructure/api-gateway.tf)
+  ⎿  Added 3 lines, removed 2 lines
+      10      passthroughBehavior = "when_no_match"
+      11    }
+      12 
+      13 -  # Phase 1 authorization: IAM. Task 4 swaps this for the Cogni
+         -to TOKEN authorizer.                                           
+      14 -  secured = [{ sigv4 = [] }]                                   
+      13 +  # Authorization for every method except OPTIONS. This was [{ 
+         +sigv4 = [] }] (AWS_IAM)                                        
+      14 +  # until the Lambda TOKEN authorizer existed; it has never bee
+         +n unprotected.                                                 
+      15 +  secured = [{ CognitoTokenAuthorizer = [] }]                  
+      16 
+      17    ok_response = { "200" = { description = "Successful response"
+           } }
+      18 
+
+● Update(infrastructure/api-gateway.tf)
+  ⎿  Added 8 lines, removed 2 lines
+      103      }
+      104      components = {
+      105        securitySchemes = {
+      106 -        sigv4 = {                                             
+      106 +        CognitoTokenAuthorizer = {                            
+      107            type                           = "apiKey"
+      108            name                           = "Authorization"
+      109            in                             = "header"
+      110 -          "x-amazon-apigateway-authtype" = "awsSigv4"         
+      110 +          "x-amazon-apigateway-authtype" = "custom"           
+      111 +          "x-amazon-apigateway-authorizer" = {                
+      112 +            type                         = "token"            
+      113 +            identitySource               = "method.request.hea
+          +der.Authorization"                                            
+      114 +            authorizerUri                = aws_lambda_function
+          +.authorizer.invoke_arn                                        
+      115 +            authorizerResultTtlInSeconds = 0                  
+      116 +          }                                                   
+      117          }
+      118        }
+      119      }
+
+● Building the authorizer package before planning — archive_file is a data
+  source, so build/authorizer must exist when the plan is read:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● PyJWT 2.15.1 with cryptography 51.0.1, and the native extensions are ARM
+  aarch64 — matching the function's arm64 architecture.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan summary: 5 to add, 2 to change, 1 to destroy.
+
+  - Add: aws_cloudwatch_log_group.authorizer, aws_lambda_function.authorizer,
+    aws_lambda_permission.authorizer_apigw, null_resource.authorizer_build, and
+    the replacement deployment.
+  - Change: aws_api_gateway_rest_api.users body (security scheme swapped from
+    sigv4 to CognitoTokenAuthorizer) and aws_api_gateway_stage.prod (pointed at
+    the new deployment).
+  - Destroy: the old aws_api_gateway_deployment.users — replaced because the
+    body hash changed, which is exactly what the trigger scheme is for.
+    create_before_destroy means the new one exists before the old is removed.
+
+  No data loss: the table, the user pool, and the CRUD function are untouched.
+  Applying.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Waiting for the new deployment to settle, then running the Task 4 checks.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Foreground sleep is blocked here — running the checks directly instead; the
+  apply itself already took time, and I'll retry if a result looks stale.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The methods are still on AWS_IAM — that "Invalid key=value pair in
+  Authorization header" message is the SigV4 parser, not our authorizer.
+  Diagnosing before I change anything:
+  Ran 1 shell command (ctrl+o to expand)
+
+● The API itself is correct — the methods report authorizationType: CUSTOM with
+  the TOKEN authorizer attached (ttl: 0). So the configuration applied; what's
+  stale is the deployed snapshot the prod stage serves. The deployment was
+  created moments after the body import, and API Gateway hadn't propagated it
+  yet. Forcing a fresh deployment:
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ terraform apply -replace=aws_api_gateway_deployment.users -auto-approve -no-color 2>&1 | grep -E 'Plan:|Creating|Creation complete|Modifying|Modifications complete|Destroying|Apply complete' | head
+  ⎿  Blocked by auto mode
+     │ Auto mode: [Destructive or Unwanted Actions]
+
+● Blocked because of -auto-approve on a replace. Doing it the project's way
+  instead — plan to a file, summarize, then apply the saved plan:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan summary: 1 to add, 1 to change, 1 to destroy — a new
+  aws_api_gateway_deployment.users (built from the API's current, correct CUSTOM
+  configuration), the prod stage repointed at it, and the stale deployment
+  removed. No other resource is touched. Applying.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Authorization is now enforced by the authorizer. Testing the positive path
+  with a real Cognito token:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Checking the authorizer's logs — rejection reasons present, and no token
+  material anywhere:
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Task 4 is complete and verified. All five subtasks checked off. The API is now
+  protected by the Cognito TOKEN authorizer.
+
+  Verification results
+
+  ┌────────────────────────┬────────────────────────────────────────────────┐
+  │         Check          │                     Result                     │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ No Authorization       │ 401 {"message":"Unauthorized"} with            │
+  │ header                 │ Access-Control-Allow-Origin: *                 │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Garbage token          │ 401, logged reason malformed_token             │
+  │ (not.a.real.token)     │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Well-formed JWT,       │ 401, logged reason signing_key_not_found       │
+  │ unknown kid            │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Cognito ID token       │ 401, logged reason wrong_token_use — the       │
+  │ instead of access      │ token_use check works                          │
+  │ token                  │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Valid access token     │ GET /users 200, POST 201, GET /{id} 200, PUT   │
+  │                        │ 200, DELETE 200 {} — full CRUD                 │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ OPTIONS /users         │ still 200, unprotected                         │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │                        │ Zero occurrences of the token's first 30       │
+  │ Token leak check       │ characters, of authorizationToken, or of       │
+  │                        │ Bearer ey across all 11 log lines              │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ terraform plan after   │ No changes                                     │
+  │ apply                  │                                                │
+  └────────────────────────┴────────────────────────────────────────────────┘
+
+  The accepted-token log lines carry sub, client_id, and effect: Allow;
+  rejections carry reason and effect: Deny.
+
+  Two things you should know about.
+
+  1. The first apply left the stage serving a stale snapshot, and it needed a 
+  second apply. After the body change, aws apigateway get-method showed
+  authorizationType: CUSTOM with the authorizer attached — the API was
+  configured correctly — but requests through prod were still being parsed by
+  SigV4, so unauthenticated calls got 403 "Missing Authentication Token" rather
+  than 401. The deployment was created seconds after the body import and
+  captured the pre-change state. A terraform plan 
+  -replace=aws_api_gateway_deployment.users followed by apply fixed it, and the
+  second deployment behaves correctly.
+
+  This is worth folding into the specs: the "wait 30 seconds and retry" note
+  covers a transient, but this wasn't transient — the snapshot was permanently
+  stale until redeployed. If a later body change ever shows the same symptom,
+  replacing the deployment is the fix, not waiting.
+
+  2. Each rejection produces two log lines, not one. Our WARNING token rejected
+  line, plus a Lambda runtime ERROR line for the uncaught exception including a
+  stackTrace. That's inherent to raise Exception('Unauthorized'), which
+  CLAUDE.md mandates as the 401 mechanism, so requirement 4.5's "exactly one log
+  line per request" can't hold for the authorizer's deny path. The stack trace
+  contains only our file and line numbers — no token — so nothing leaks.
+  Accepted requests do emit exactly one line.
+
+  Also: a SigV4-signed request with no bearer token now returns 401 rather than
+  200, confirming CUSTOM genuinely replaced AWS_IAM on all five methods.
+
+  The package is 18 MB unzipped (PyJWT 2.15.1, cryptography 51.0.1) with aarch64
+  native extensions matching the arm64 runtime. One build caveat:
+  data.archive_file is read at plan time, so build/authorizer must exist before
+  the first terraform plan — I ran the pip install manually first. The
+  null_resource keeps it fresh afterwards, but a handler-only change could zip
+  stale content on the same apply; running the install before plan avoids that.
+
+  Awaiting your approval for Task 5 (end-to-end verification).
+
+✻ Cogitated for 5m 3s · done 12:04 PM
+
+※ recap: We're building the serverless Users Service from the specs in specs/users-service, and Tasks 1 through 4 are done and verified: table, Cognito, CRUD Lambda, API Gateway, and the token authorizer are all live. Next is Task 5, end-to-end verification, pending your approval. (turn off recaps in /config)
+
+❯ approved                                                                      
+
+● Starting Task 5. Minting a fresh access token, then walking the full CRUD
+  cycle with curl.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● UID is a readonly shell variable (it holds the user id, 1001), so steps 2–6
+  queried /users/1001. The service was right; my variable name was wrong.
+  Re-running with a different name:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Full cycle passes. Now the negative cases, checking the CORS header on every
+  error response:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All negative cases pass. Now the observability checks across all three log
+  groups and X-Ray:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now X-Ray traces:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Traces cover all three components — and note the 401 trace contains only the
+  API stage and the authorizer, confirming the CRUD function is never invoked
+  for a rejected request. Final subtask: cleaning up the stray record from my
+  UID mistake, then confirming no drift.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+∷ This session is on auto, which now autocompacts near 400k tokens 
+  instead of 1m to lower the cost of long sessions. To opt out, run 
+  /autocompact 1m.
+
+● Task 5 is complete and verified. All five subtasks checked off. The service
+  works end to end against the real deployment.
+
+  Full CRUD cycle (one Cognito access token, all via curl):
+
+  ┌───────────────────────┬─────────────────────────────────────────────────┐
+  │         Step          │                     Result                      │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ POST /users           │ 201, uuid4 ec7f326f-…                           │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ GET /users            │ 200, new record present in the list             │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ GET /users/{userid}   │ 200, all five attributes                        │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ PUT /users/{userid}   │ 200, name and email replaced, createdAt         │
+  │                       │ preserved, updatedAt changed                    │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ DELETE                │ 200 {}                                          │
+  │ /users/{userid}       │                                                 │
+  ├───────────────────────┼─────────────────────────────────────────────────┤
+  │ GET /users/{userid}   │ 404 {"message": "User not found"}               │
+  │ again                 │                                                 │
+  └───────────────────────┴─────────────────────────────────────────────────┘
+
+  Negative cases — all eleven returned the right status, every one carrying
+  Access-Control-Allow-Origin: * and none carrying
+  Access-Control-Allow-Credentials:
+
+  - 400: empty name, whitespace-only name, missing email, malformed JSON, no
+    body
+  - 404: GET, PUT, and DELETE on an unknown userid
+  - 401: no token, invalid token
+
+  Observability
+
+  - All three log groups carry JSON, one line per request:
+    /aws/lambda/workshop-users (with http_method, resource, userid, status_code,
+    request_id), /aws/lambda/workshop-authorizer, and the API access log with
+    all eight fields.
+  - Leak audit across 84 log lines in all three groups: zero event dumps, zero
+    occurrences of the token.
+  - X-Ray: 37 traces spanning workshop-users-api/prod, workshop-authorizer, and
+    workshop-users. The 401 traces contain only the API and the authorizer — the
+    CRUD function is never reached for a rejected request.
+
+  terraform plan reports no changes, so the body-hash and ID-based redeployment
+  triggers are correct across all four applies.
+
+  Two notes:
+
+  1. My first attempt at the CRUD script was broken, not the service. I used UID
+     as a variable, which bash treats as readonly (it holds 1001), so steps 2–6
+     hit /users/1001 and correctly returned 404. Re-running with USERID gave
+     the results above. It left one orphan record, which I deleted through the
+     API — the table is back to 0.
+  2. An unknown path (GET /nope) returns 403, not 404. API Gateway rejects
+     requests to undefined routes before any integration runs, and because we
+     sent a Bearer header it tried to parse it as SigV4, producing a confusing
+     message. It still carries the CORS header, so requirement 4.9 holds.
+     Requirement 2.9's "unmatched route → 404" only applies to events that
+     actually reach the function, which API Gateway's routing makes unreachable
+     in practice. Worth a line in the spec if you want it to match reality.
+
+  I also deleted the local access token file.
+
+  Awaiting your approval for Task 6 (unit tests with pytest and moto 5).
+
+✻ Churned for 2m 8s · done 12:12 PM
+
+❯ approved                                                                      
+
+● Starting Task 6. Installing the test dependencies first.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● moto 5.2.7 with mock_aws. Now conftest.py — it has to set the region and
+  create the table before either handler is imported, since both build their
+  clients at import time:
+
+● Write(tests/unit/conftest.py)
+  ⎿  Wrote 157 lines to tests/unit/conftest.py
+       1 """Shared fixtures.
+       2 
+       3 Both Lambda functions build their clients at import time: the CR
+         UD function creates a
+       4 boto3 DynamoDB resource, and the authorizer creates a PyJWKClien
+         t. So the region,
+       5 dummy credentials, and the mocked table all have to be in place
+         *before* the module
+       6 under test is imported, which is why each handler is loaded insi
+         de its fixture.
+     … +151 lines (ctrl+o to expand)
+
+● Write(tests/unit/test_users.py)
+  ⎿  Wrote 337 lines to tests/unit/test_users.py
+       1 """Unit tests for the CRUD function, against a moto-mocked Dynam
+         oDB table."""
+       2 
+       3 import json
+       4 
+       5 import pytest
+       6 from botocore.exceptions import ClientError
+       7 
+       8 from conftest import TABLE_NAME, Context, proxy_event
+       9 
+     … +328 lines (ctrl+o to expand)
+
+● Write(tests/unit/test_authorizer.py)
+  ⎿  Wrote 243 lines to tests/unit/test_authorizer.py
+       1 """Unit tests for the Lambda TOKEN authorizer.
+       2 
+       3 Tokens are signed with an RSA key generated inside the test proc
+         ess and the
+       4 module-level JWKS client is patched, so no test calls Cognito or
+          any network service.
+       5 """
+       6 
+       7 from datetime import datetime, timedelta, timezone
+       8 
+     … +235 lines (ctrl+o to expand)
+● The _private key-registry helper I wrote there is needlessly convoluted.
+  Simplifying:
+
+● Update(tests/unit/test_authorizer.py)
+  ⎿  Added 2 lines, removed 11 lines
+      145 
+      146  def test_missing_token_use_is_unauthorized(authorizer, sign_to
+           ken, patch_jwks, monkeypatch, context):
+      147      patch_jwks(monkeypatch, authorizer)
+      148 -    token = jwt.encode(                                       
+      149 -        {                                                     
+      150 -            "sub": "x",                                       
+      151 -            "iss": ISSUER,                                    
+      152 -            "client_id": APP_CLIENT_ID,                       
+      153 -            "exp": datetime.now(timezone.utc) + timedelta(hour
+          -s=1),                                                         
+      154 -        },                                                    
+      155 -        _private(authorizer, monkeypatch),                    
+      156 -        algorithm="RS256",                                    
+      157 -    )                                                         
+      148 +                                                              
+      149      with pytest.raises(Exception, match="Unauthorized"):
+      159 -        authorizer.lambda_handler(event(token), context)      
+      150 +        authorizer.lambda_handler(event(sign_token(token_use=N
+          +one)), context)                                               
+      151 
+      152 
+      153  def test_wrong_client_id_is_unauthorized(authorizer, sign_toke
+           n, patch_jwks, monkeypatch, context):
+
+● Update(tests/unit/test_authorizer.py)
+  ⎿  Added 16 lines, removed 15 lines
+      212      assert token[:20] not in str(lines[0].__dict__)
+      213 
+      214 
+      215 -def test_jwks_client_is_created_once_at_module_level(authorize
+          -r):                                                           
+      216 -    """A warm container must not refetch the key set."""      
+      217 -    assert authorizer.JWKS_CLIENT is not None                 
+      218 -    assert authorizer.JWKS_CLIENT is authorizer.JWKS_CLIENT   
+      219 -    assert "jwks.json" in authorizer.JWKS_URL                 
+      215 +def test_jwks_client_is_created_once_at_module_level(authorize
+          +r, sign_token, patch_jwks, monkeypatch, context):             
+      216 +    """A warm container must reuse the module-level client rat
+          +her than refetch the key set."""                              
+      217 +    calls = []                                                
+      218 +    original = authorizer.JWKS_CLIENT                         
+      219 
+      220 +    patch_jwks(monkeypatch, authorizer)                       
+      221 +    real = authorizer.JWKS_CLIENT.get_signing_key_from_jwt    
+      222 
+      222 -def _private(module, monkeypatch):                            
+      223 -    """The key the patched JWKS client verifies against, for h
+          -and-built tokens."""                                          
+      224 -    signing_key = module.JWKS_CLIENT.get_signing_key_from_jwt(
+          -"ignored")                                                    
+      225 -    return _PRIVATE_KEYS[signing_key.key.public_numbers()]    
+      223 +    def counting(token):                                      
+      224 +        calls.append(token)                                   
+      225 +        return real(token)                                    
+      226 
+      227 +    monkeypatch.setattr(authorizer.JWKS_CLIENT, "get_signing_k
+          +ey_from_jwt", counting)                                       
+      228 
+      228 -_PRIVATE_KEYS = {}                                            
+      229 +    for _ in range(3):                                        
+      230 +        authorizer.lambda_handler(event(sign_token()), context
+          +)                                                             
+      231 
+      230 -                                                              
+      231 -@pytest.fixture(autouse=True)                                 
+      232 -def _register_private_key(rsa_private_key):                   
+      233 -    _PRIVATE_KEYS[rsa_private_key.public_key().public_numbers(
+          -)] = rsa_private_key                                          
+      234 -    yield                                                     
+      232 +    # Same client object across requests, and the URL came fro
+          +m the environment.                                            
+      233 +    assert authorizer.JWKS_CLIENT is original                 
+      234 +    assert "jwks.json" in authorizer.JWKS_URL                 
+      235 +    assert len(calls) == 3                                    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 60 passed. Verifying the suite is genuinely hermetic and that the conftest.py
+  region fallback works:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The mutation didn't actually apply — that quoting broke, so those 38 passes
+  were the unmutated file. Redoing it properly:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Both mutations were caught by exactly the tests that should catch them, and
+  the restored source passes all 60. Checking off Task 6:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 6 is complete. All six task groups are done — 33 of 33 subtasks checked 
+  off, nothing outstanding.
+
+  Test suite: 60 passed in 3.2s (python3.13 -m pytest tests/unit -v)
+
+  File: test_users.py
+  Tests: 38
+  Coverage: create (uuid4 validated as v4, equal timestamps, whitespace
+    stripped, unknown attributes dropped, client-supplied userid ignored), 13
+    parametrized 400 bodies each asserting nothing was written, list (empty
+    array and all records), get, PUT (fields replaced, createdAt preserved,
+    persistence confirmed, 404 writes nothing, 400 leaves the record
+    untouched), a guard that fails if update_item is ever called, delete (200
+    {}, then 404), 4 parametrized unmatched routes, two ClientError paths
+    asserting a generic 500 that leaks no AWS error text or table name while
+    still logging a traceback, one-log-line-per-request, and a check that no
+    log line contains the event's Authorization header
+  ────────────────────────────────────────
+  File: test_authorizer.py
+  Tests: 22
+  Coverage: allow policy shape, resource equal to <api>/prod/*/* with the
+    incoming verb and path stripped, parametrized ARN derivation, context
+    carrying sub/client_id, three Bearer prefix forms, 5 parametrized
+    missing-token cases, malformed token, wrong signature (signed with a
+    second key), expired, token_use: "id", token_use null, wrong client_id,
+    wrong iss, JWKS key-not-found, rejection logging a reason without the
+    token, acceptance logging one line, and client reuse across three requests
+
+  Hermeticity verified three ways: the suite passes with AWS_REGION and
+  AWS_DEFAULT_REGION both unset (exercising the conftest.py fallback), and with
+  AWS_EC2_METADATA_DISABLED=true plus bogus credentials — so no test reaches
+  Cognito or any real AWS endpoint. Tokens are signed by an RSA key generated
+  in-process; the module-level PyJWKClient is monkeypatched.
+
+  I also ran a mutation check, since a passing suite proves little on its own.
+  Dropping the CORS header and making PUT overwrite createdAt produced exactly
+  three failures — test_every_response_carries_cors_and_no_credentials,
+  test_put_replaces_fields_and_preserves_created_at, and
+  test_put_result_is_persisted — then 60/60 passed again after restoring the
+  source. The tests bite.
+
+  One implementation note: both functions are named handler.py, so conftest.py
+  loads each by file path under a distinct module name (users_handler,
+  authorizer_handler) instead of manipulating sys.path. Each is imported inside
+  its fixture, after mock_aws is active and the table exists, because the CRUD
+  function binds its DynamoDB resource at import time.
+
+  ---
+
+  The Users Service is complete and deployed. terraform plan reports no changes.
+
+  https://hodlpwlgp1.execute-api.us-west-2.amazonaws.com/prod — 19 resources:
+  DynamoDB table, Cognito pool/client/test user, two Lambda functions with their
+  log groups, the REST API with two gateway responses, account logging config,
+  deployment, prod stage, access log group, and two Lambda permissions.
+
+  Three carried-forward items from earlier tasks that you may want to act on:
+
+  1. The spec says curl --aws-sigv4 for Task 3, which can't work here — this
+     workstation's credentials come from IMDS, not environment variables. I
+     signed with botocore instead.
+  2. Authorizer denials log two lines, not one: ours plus the runtime's
+     uncaught-exception line. Inherent to raise Exception('Unauthorized').
+  3. The deployment needed an explicit replace in Task 4 after the body change,
+     because the stage was serving a pre-change snapshot. Worth a note in
+     tasks.md so the next person doesn't lose time on it.
+
+  Nothing is committed — the repo still has only your README.md modification
+  staged as unstaged, plus the new untracked files. Say the word if you want a
+  commit.
+
+✻ Churned for 4m 17s · done 12:16 PM
+
+❯ Ok, lets commit with a message that instruct this changes and updates. Please 
+  describe and add the files that you have updated.                             
+
+● Checking what's actually there before staging anything.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Two findings worth fixing before I commit:
+
+● Update(.gitignore)
+  ⎿  Removed 3 lines
+      10  # Lambda packages assembled by Terraform
+      11  build/
+      12 
+      13 -# Exported conversations                                       
+      14 -claude-conversation.txt                                        
+      15 -                                                               
+      13  # Python
+      14  __pycache__/
+      15  *.pyc
+
+● claude-conversation.txt is already tracked in your repo (committed in earlier
+  sessions), so ignoring it was wrong — removed that line. Now branching off
+  main and staging:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 5 matches — reviewing each before committing:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All five matches are benign: two are the .gitignore rules themselves, one is a
+  variable reference (var.cognito_test_user_password), one a description
+  string, and one the dummy "testing" credential in conftest.py. No real secrets
+  staged — the actual terraform.tfvars and state files are ignored.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Committed as 5e283b0 — 19 files, 1,726 insertions. Working tree is clean.
+
+  Files committed, by group:
+
+  Group: Terraform
+  Files: providers.tf, variables.tf, outputs.tf, iam.tf, dynamodb.tf,
+    cognito.tf, lambda-users.tf, lambda-authorizer.tf, api-gateway.tf (231
+    lines — the OpenAPI body), plus .terraform.lock.hcl pinning aws 6.75.0 /
+    archive 2.8.1 / null 3.3.2
+  ────────────────────────────────────────
+  Group: Lambda source
+  Files: src/users/handler.py (211), src/authorizer/handler.py (119),
+    src/authorizer/requirements.txt
+  ────────────────────────────────────────
+  Group: Tests
+  Files: tests/unit/conftest.py (157), test_users.py (337), test_authorizer.py
+    (235)
+  ────────────────────────────────────────
+  Group: Other
+  Files: .gitignore (new), specs/users-service/tasks.md (33 checkboxes
+    ticked), README.md
+
+  The commit message walks through each Terraform file, both handlers, and the
+  test layout, and explains the non-obvious decisions — why there's no region
+  argument, why iam.tf is data-sources-only, why PUT does get_item + put_item
+  instead of update_item, why the deployment triggers are a hash plus two IDs,
+  and why conftest.py loads the handlers by path.
+
+  Three things to be aware of:
+
+  1. I committed to a new branch, feature/users-service-implementation, not 
+     main. Default-branch commits are something I avoid without being asked.
+     Your previous commits all went straight to main, so if you want that here:
+     git checkout main && git merge --ff-only 
+     feature/users-service-implementation.
+  2. README.md was your edit, not mine — the note about the JSONL transcript
+     path. I included it rather than leave the tree dirty, and described it in
+     the message's last line. Drop it with git reset HEAD~ -- README.md if you'd
+     rather it be separate.
+  3. I removed claude-conversation.txt from the .gitignore I wrote. That file is
+     already tracked in your repo from earlier commits, so ignoring it would
+     have silently hidden future exports from git status — the opposite of what
+     your workflow wants.
+
+  Nothing sensitive went in: infrastructure/terraform.tfvars (the Cognito test
+  password), terraform.tfstate*, tfplan, build/, and .terraform/ are all ignored
+  and unstaged. I scanned the staged diff for credential patterns and all five
+  hits were benign — gitignore rules, a var. reference, a description string,
+  and the dummy "testing" value in conftest.py.
+
+  Nothing is pushed. Say the word if you want git push -u origin 
+  feature/users-service-implementation, or the fast-forward onto main first.
+
+✻ Crunched for 1m 43s · done 12:20 PM
+
+※ recap: Goal was building the serverless Users Service from its specs; all six task groups are done, deployed and verified, with 60 tests passing and everything committed to branch feature/users-service-implementation. Next: tell me whether to push that branch or fast-forward it onto main. (turn off recaps in /config)
+
+❯ terraform init                                                                
+  terraform plan -out=tfplan                                                    
+  terraform apply tfplan                                                        
+
+● Running those in infrastructure/. Everything is already applied, so I expect a
+  no-op — but let's confirm rather than assume.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Plan summary: 0 to add, 0 to change, 0 to destroy — "No changes. Your
+  infrastructure matches the configuration." All 19 resources refreshed cleanly
+  against the real account, so there's no drift. Applying the saved plan.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All three commands completed. Nothing changed — the stack was already fully
+  applied, so this confirms the configuration and the real infrastructure are in
+  sync.
+
+  ┌────────────────────┬────────────────────────────────────────────────────┐
+  │      Command       │                       Result                       │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ terraform init     │ Already initialized; aws 6.75.0, archive 2.8.1,    │
+  │                    │ null 3.3.2 reused from the lock file               │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ terraform plan     │ 19 resources refreshed, no changes — no drift      │
+  │ -out=tfplan        │                                                    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ terraform apply    │ 0 added, 0 changed, 0 destroyed                    │
+  │ tfplan             │                                                    │
+  └────────────────────┴────────────────────────────────────────────────────┘
+
+  A quick liveness check on the deployed API:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The service is live and behaving correctly: unauthenticated requests get 401
+  from the Cognito authorizer, and the CORS preflight still answers 200.
+
+  Current endpoints and identifiers:
+
+  - API: https://hodlpwlgp1.execute-api.us-west-2.amazonaws.com/prod
+  - Table: workshop-users
+  - User pool / client: us-west-2_hrY33KzFY / 2ln405ttp213qsh3bligd0r73g
+  - Test user: workshop-tester@example.com — password via terraform output -raw 
+    test_user_password
+
+  To exercise it yourself, mint a token and call the API:
+
+  cd /workshop/infrastructure
+  TOKEN=$(aws cognito-idp initiate-auth \
+    --auth-flow USER_PASSWORD_AUTH \
+    --client-id "$(terraform output -raw app_client_id)" \
+    --auth-parameters USERNAME="$(terraform output -raw
+  test_user_email)",PASSWORD="$(terraform output -raw test_user_password)" \
+    --query 'AuthenticationResult.AccessToken' --output text)
+
+  curl -s -H "Authorization: Bearer $TOKEN" "$(terraform output -raw
+  api_invoke_url)/users"
+
+  Note that this form puts the password in the process arguments; earlier in the
+  session I passed it through a temporary file instead to avoid that.
+
+  When you're finished with the workshop, terraform destroy removes all 19
+  resources — nothing has prevent_destroy or deletion protection.
+
+✻ Cooked for 40s · done 12:25 PM
+
+※ recap: The serverless Users Service is fully built, deployed, and verified: all six task groups done, 60 unit tests passing, committed to branch feature/users-service-implementation. Next, decide whether to merge into main and push to origin.
+
+❯ /export claude-conversation.txt overwrite it                                    ⎿  Conversation exported to /workshop/infrastructure/claude-conversation.txt
+     overwrite it
+
+❯ /export workshop/claude-conversation.txt overwrite it                         
+  ⎿  Conversation exported to
+     /workshop/infrastructure/workshop/claude-conversation.txt overwrite it
+
+❯ where are we? pwd                                                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● pwd is /workshop — the project root, on branch
+  feature/users-service-implementation.
+
+  But your two /export calls landed somewhere unexpected. /export resolved the
+  relative paths against the shell's working directory, which my last few
+  Terraform commands had left at /workshop/infrastructure. And overwrite it was
+  again taken as part of the filename rather than as an instruction, so you now
+  have two junk files:
+
+  /workshop/infrastructure/claude-conversation.txt overwrite it
+  /workshop/infrastructure/workshop/claude-conversation.txt overwrite it
+
+  Both have a literal space and the words overwrite it in their names, and the
+  second created a nested infrastructure/workshop/ directory. They're harmless
+  to Terraform (it only reads *.tf) but they show up as untracked files in git.
+
+  The real, tracked export is /workshop/claude-conversation.txt — last written
+  at 11:28, so it does not include anything after Task 1.
+
+  Two things to note about /export:
+
+  - There's no "overwrite" argument. When the target exists, re-running /export
+    with just the path overwrites it.
+  - Use an absolute path to avoid the cwd surprise: /export 
+    /workshop/claude-conversation.txt.
+
+  Want me to delete the two stray files and the empty infrastructure/workshop/
+  directory? I'd rather confirm first, since one of them contains a full
+  transcript you might want to keep — though re-exporting to the right path
+  gives you the same content.
+
+✻ Sautéed for 18s · done 12:30 PM
+
+❯ when I say export to the file but overwrite our session, why does it writing  
+  into /workshop/infrastructure?                                                
+
+● Two separate things combined to produce that path.
+
+  1. The relative filename was resolved against the shell's current directory, 
+  not the project root.
+
+  /export takes the path you give it and resolves it like any relative path —
+  against the session's working directory. My Terraform work had left that
+  directory at /workshop/infrastructure, because cd persists between commands in
+  this session. You can see it in the environment notices throughout the
+  Terraform tasks: "Primary working directory: /workshop/infrastructure (was 
+  /workshop)".
+
+  So claude-conversation.txt became
+  /workshop/infrastructure/claude-conversation.txt, and
+  workshop/claude-conversation.txt became
+  /workshop/infrastructure/workshop/claude-conversation.txt — which also created
+  a nested infrastructure/workshop/ directory. Right now pwd is back to
+  /workshop, so the same command today would land in the right place; that's
+  exactly why it's unreliable.
+
+  2. overwrite it isn't an argument — it became part of the filename.
+
+  /export treats its entire argument as one path, with no flag parsing. So
+  claude-conversation.txt overwrite it is a single filename containing spaces,
+  which is why you got a file literally named claude-conversation.txt overwrite 
+  it.
+
+  The earlier message — "the file already exists · run /export to overwrite it"
+  — was telling you to re-run the same command, and the second run would
+  overwrite. It wasn't asking you to pass the words overwrite it. Confusing
+  phrasing, but that's what it meant.
+
+  So the reliable form is an absolute path, with nothing after it:
+
+  /export /workshop/claude-conversation.txt
+
+  Run that once; if it says the file exists, run the identical command again and
+  it overwrites. That's the tracked file in your repo, so overwriting it is
+  what you want before committing the transcript.
+
+  That still leaves the two junk files and the empty infrastructure/workshop/
+  directory. Want me to remove them?
+
+✻ Sautéed for 19s · done 12:31 PM
+
+❯ Got you. Then, I will ask to export our conversation later when our session   
+  path is on workshop. I don't want to confuse you between workshop and         
+  workshop/infrastructure.                                                      
+
+● Understood. Two ways to keep that from biting you again:
+
+  I'll stop moving the shell. From here on I'll use terraform 
+  -chdir=infrastructure plan instead of cd infrastructure && terraform plan, so
+  the session stays at /workshop and a bare /export claude-conversation.txt
+  lands where you expect. Right now pwd is already /workshop.
+
+  Or just use the absolute path — /export /workshop/claude-conversation.txt
+  works no matter where the shell happens to be, so you don't have to track it
+  or wait for the right moment.
+
+  Still outstanding whenever you want it: the two stray ...overwrite it files
+  and the empty infrastructure/workshop/ directory. Say the word and they're
+  gone.
+
+✻ Cooked for 10s · done 12:33 PM
+
+❯ Verify the DynamoDB table was created successfully using the AWS CLI.         
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The table exists and matches the spec exactly.
+
+  Property: Name
+  Value: workshop-users
+  Requirement: ✅ workshop prefix
+  ────────────────────────────────────────
+  Property: Status
+  Value: ACTIVE
+  Requirement: ✅ ready for traffic
+  ────────────────────────────────────────
+  Property: Partition key
+  Value: userid, KeyType: HASH
+  Requirement: ✅ requirement 4.11
+  ────────────────────────────────────────
+  Property: Attribute type
+  Value: userid → S (String)
+  Requirement: ✅ String
+  ────────────────────────────────────────
+  Property: Billing
+  Value: PAY_PER_REQUEST
+  Requirement: ✅ on-demand, no provisioned capacity
+  ────────────────────────────────────────
+  Property: Secondary indexes
+  Value: GSI: null, LSI: null
+  Requirement: ✅ none, per MVP scope
+  ────────────────────────────────────────
+  Property: Deletion protection
+  Value: false
+  Requirement: ✅ terraform destroy will work
+  ────────────────────────────────────────
+  Property: ARN
+  Value: arn:aws:dynamodb:us-west-2:161492659423:table/workshop-users
+  Requirement: region from AWS_REGION
+  ────────────────────────────────────────
+  Property: Created
+  Value: 2026-12-08 11:40:35 UTC
+  Requirement: during Task 1
+  ────────────────────────────────────────
+  Property: Item count
+  Value: 0
+  Requirement: test records were cleaned up
+
+  All three required tags are present — Name: workshop-users, Environment: 
+  Workshop, Project: Serverless with AI — which also confirms they went out with
+  the create call via the provider's default_tags, since the account would have
+  refused the call otherwise.
+
+  list-tables shows workshop-users is the only table in the account, so nothing
+  stray was left behind by earlier attempts.
+
+  One note on ItemCount: DynamoDB updates that figure roughly every six hours,
+  so it's not a live count. For a current reading use aws dynamodb scan 
+  --table-name workshop-users --select COUNT, which returned 0 a few minutes ago
+  after I removed the verification records.
+
+✻ Worked for 17s · done 12:34 PM

@@ -1,0 +1,697 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Opus 5 · Amazon Bedrock
+ ▝▝   ▝▝   /workshop/infrastructure
+
+
+❯ /clear                                                                        
+
+❯ I found                                                                       
+  infrastructure/terraform.tfstate                                              
+          new file:   infrastructure/terraform.tfstate.backup                   
+          new file:   infrastructure/terraform.tfvars                           
+          new file:   infrastructure/tfplan                                     
+  . is the backup file shouldn't be on git?                                     
+
+  Listed 1 directory, ran 6 shell commands (ctrl+o to expand)
+
+● Right — and it's not just the backup file. Nothing here is committed yet (it's
+  all staged on main), so this is easy to clean up.
+
+  What's staged that shouldn't be:
+
+  ┌─────────────────────────────────────────┬────────────────────────────────┐
+  │                  Path                   │            Why not             │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │                                         │ Local state copy — same        │
+  │ infrastructure/terraform.tfstate.backup │ secrets as state, no value in  │
+  │                                         │ git                            │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │                                         │ Contains the Cognito test      │
+  │ infrastructure/terraform.tfstate        │ user's password in plaintext   │
+  │                                         │ (I grepped it: 2 hits)         │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │                                         │ Contains                       │
+  │ infrastructure/terraform.tfvars         │ cognito_test_user_password =   │
+  │                                         │ "SdSo…" in cleartext           │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │ infrastructure/tfplan                   │ Binary plan, ephemeral         │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │ infrastructure/.terraform/              │ 743 MB of provider binaries    │
+  ├─────────────────────────────────────────┼────────────────────────────────┤
+  │ build/ (310 files)                      │ Lambda packages — CLAUDE.md    │
+  │                                         │ explicitly says not committed  │
+  └─────────────────────────────────────────┴────────────────────────────────┘
+
+  There's no .gitignore in the repo at all, which is why git add swept all of
+  this in.
+
+  Two things worth knowing:
+
+  1. The secret leak is the real issue, not the backup file. Both
+     terraform.tfvars and terraform.tfstate carry that password. Since none of
+     it is committed, unstaging is a complete fix — no history rewrite, no
+     credential rotation needed. If it had been pushed, you'd have to rotate the
+     password.
+  2. Your actual source isn't here. main has only CLAUDE.md, README.md,
+     claude-conversation.txt, and specs/. The Terraform and Lambda code is
+     committed on feature/users-service-implementation (5e283b0, "Implement the
+     serverless Users Service from the specs"), and switching to main removed
+     infrastructure/*.tf and src/ from the working tree. The deployed stack (25
+     resources, serial 34) is still live and the state file still matches it, so
+     nothing is lost — but terraform commands in infrastructure/ would
+     currently see zero configuration and plan to destroy everything. Don't run
+     a plan/apply from main.
+
+  Want me to add a .gitignore (state, tfvars, tfplan, .terraform/, build/,
+  __pycache__) and git rm --cached the 320 staged artifacts? I'd also suggest
+  doing it on the feature branch, where the code lives.
+
+✻ Sautéed for 59s · done 12:39 PM
+
+❯ But do not delete them. I will check and need them later. if you have deleted 
+  any files, please bring them back. And in README.md file, please write best   
+  practice for terraform projects how to manage backend, secrets , and other    
+  files that are matter.                                                        
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+● Nothing was deleted — I only ran read-only commands (ls, git status, grep, git
+  ls-tree). All four files in infrastructure/ are still there, build/ is
+  intact, and all 321 files are still staged exactly as they were. I never ran
+  the git rm --cached I offered.
+
+  Now the README:
+
+● Write(/workshop/README.md)
+  ⎿  Added 241 lines
+        1  # API-with-Claude-Code-handson
+        2 
+        3  ## Spec-driven development using Claude Code
+        4 +                                                              
+        5 +A serverless Users Service (REST API + Cognito sign-in) with T
+          +erraform infrastructure and                                   
+        6 +Python 3.13 Lambda functions.                                 
+        7 +                                                              
+        8 +---                                                           
+        9 +                                                              
+       10 +# Terraform project best practices                            
+       11 +                                                              
+       12 +Reference notes for this project: what belongs in git, how to 
+          +manage state, and how to handle                               
+       13 +secrets.                                                      
+       14 +                                                              
+       15 +## 1. What never goes into git                                
+       16 +                                                              
+       17 +There is no value in committing generated or machine-local fil
+          +es, and some of them actively leak                            
+       18 +credentials. Create a `.gitignore` **before** the first `git a
+          +dd`, because once a secret is                                 
+       19 +committed the only real fix is to rewrite history *and* rotate
+          + the secret.                                                  
+       20 +                                                              
+       21 +```gitignore                                                  
+       22 +# Terraform state — contains every attribute of every resource
+          +, including secrets                                           
+       23 +*.tfstate                                                     
+       24 +*.tfstate.*                                                   
+       25 +*.tfstate.backup                                              
+       26 +                                                              
+       27 +# Provider binaries and module cache — hundreds of MB, re-crea
+          +ted by `terraform init`                                       
+       28 +.terraform/                                                   
+       29 +.terraform.lock.hcl   # see note below before ignoring this on
+          +e                                                             
+       30 +                                                              
+       31 +# Saved plans — binary, ephemeral, and they embed variable val
+          +ues                                                           
+       32 +tfplan                                                        
+       33 +*.tfplan                                                      
+       34 +                                                              
+       35 +# Variable files — these are where secrets usually end up     
+       36 +*.tfvars                                                      
+       37 +*.tfvars.json                                                 
+       38 +!example.tfvars       # a committed template with placeholder 
+          +values is useful                                              
+       39 +                                                              
+       40 +# Crash logs and local overrides                              
+       41 +crash.log                                                     
+       42 +crash.*.log                                                   
+       43 +override.tf                                                   
+       44 +override.tf.json                                              
+       45 +*_override.tf                                                 
+       46 +*_override.tf.json                                            
+       47 +                                                              
+       48 +# Lambda build output (source + vendored dependencies, assembl
+          +ed by Terraform)                                              
+       49 +build/                                                        
+       50 +                                                              
+       51 +# Python                                                      
+       52 +__pycache__/                                                  
+       53 +*.py[cod]                                                     
+       54 +.pytest_cache/                                                
+       55 +```                                                           
+       56 +                                                              
+       57 +### Why each one matters                                      
+       58 +                                                              
+       59 +| Path | Reason to exclude |                                  
+       60 +|---|---|                                                     
+       61 +| `terraform.tfstate` | A full plaintext record of the deploye
+          +d infrastructure. Passwords, generated secrets, connection str
+          +ings and tokens all land here regardless of whether the variab
+          +le was marked `sensitive`. |                                  
+       62 +| `terraform.tfstate.backup` | The previous state, written aut
+          +omatically on every apply. Same secrets, same risk — it is not
+          + a safety net you need in git, because real state history come
+          +s from a versioned remote backend. |                          
+       63 +| `tfplan` | A binary plan file. It embeds the resolved values
+          + of all input variables, so it leaks the same secrets as `tfva
+          +rs`. It is also only valid against the exact state serial it w
+          +as produced from, so it is worthless to anyone else. |        
+       64 +| `*.tfvars` | The usual home for passwords, API keys and acco
+          +unt-specific values. Commit an `example.tfvars` with placehold
+          +ers instead, and document each variable in `variables.tf`. |  
+       65 +| `.terraform/` | Downloaded provider plugins — frequently hun
+          +dreds of megabytes, and platform-specific (the `linux_arm64` b
+          +inaries here are useless to someone on a Mac). Always re-creat
+          +able with `terraform init`. |                                 
+       66 +| `build/` | Lambda deployment packages, assembled from `src/`
+          + plus pip dependencies. Generated output, architecture-specifi
+          +c, and large. |                                               
+       67 +                                                              
+       68 +### The one exception: `.terraform.lock.hcl`                  
+       69 +                                                              
+       70 +The dependency lock file **should** be committed in most proje
+          +cts. It pins provider versions and                            
+       71 +their checksums so every machine and CI run resolves identical
+          + providers. Ignore it only for                                
+       72 +throwaway or workshop repos where reproducibility does not mat
+          +ter. If you do commit it, record                              
+       73 +hashes for every platform your team uses:                     
+       74 +                                                              
+       75 +```bash                                                       
+       76 +terraform providers lock \                                    
+       77 +  -platform=linux_arm64 \                                     
+       78 +  -platform=linux_amd64 \                                     
+       79 +  -platform=darwin_arm64                                      
+       80 +```                                                           
+       81 +                                                              
+       82 +## 2. Managing the backend                                    
+       83 +                                                              
+       84 +### Local state (the default) — fine for one person, bad for a
+          +nything else                                                  
+       85 +                                                              
+       86 +With no `backend` block, state is a file on your workstation. 
+          +That means:                                                   
+       87 +                                                              
+       88 +- **No locking.** Two concurrent applies corrupt the state.   
+       89 +- **No history.** A bad apply or a deleted file loses the mapp
+          +ing between your code and the real                            
+       90 +  resources. Terraform then plans to create everything again, 
+          +and you get name-collision errors                             
+       91 +  on resources that already exist.                            
+       92 +- **No sharing.** A teammate, or CI, sees an empty state and p
+          +lans to create a duplicate stack.                             
+       93 +- **Secrets on an unencrypted local disk.**                   
+       94 +                                                              
+       95 +### Remote state in S3 — the standard for AWS                 
+       96 +                                                              
+       97 +Terraform 1.10+ supports native S3 locking via `use_lockfile`,
+          + so a separate DynamoDB lock table                            
+       98 +is no longer needed. This project runs Terraform 1.17, so use 
+          +the lock file.                                                
+       99 +                                                              
+      100 +```hcl                                                        
+      101 +# infrastructure/backend.tf                                   
+      102 +terraform {                                                   
+      103 +  backend "s3" {                                              
+      104 +    bucket       = "workshop-tfstate-<account-id>"            
+      105 +    key          = "users-service/terraform.tfstate"          
+      106 +    encrypt      = true                                       
+      107 +    use_lockfile = true                                       
+      108 +  }                                                           
+      109 +}                                                             
+      110 +```                                                           
+      111 +                                                              
+      112 +Notes specific to this workstation:                           
+      113 +                                                              
+      114 +- **Do not set `region`** in the backend block. The S3 backend
+          + reads `AWS_REGION` from the                                  
+      115 +  environment, the same way the provider does.                
+      116 +- **Do not set `profile` or access keys.** The instance role s
+          +upplies credentials.                                          
+      117 +- The bucket name must start with `workshop` — the account's p
+          +olicy only grants S3 actions on                               
+      118 +  resources with that prefix.                                 
+      119 +- Enable **versioning** on the bucket (every state write becom
+          +es a recoverable version) and                                 
+      120 +  **default encryption**. Block all public access.            
+      121 +- The state bucket is bootstrap infrastructure: keep it in a s
+          +eparate, tiny Terraform                                       
+      122 +  configuration (or create it by hand), so you are never in th
+          +e position of needing the state to                            
+      123 +  manage the thing that stores the state.                     
+      124 +                                                              
+      125 +### Key rules for backends                                    
+      126 +                                                              
+      127 +- **One state per deployable unit.** Separate `key` values (or
+          + separate buckets) per environment.                           
+      128 +  A single state holding dev, staging and prod means a mistake
+          + in one can destroy another.                                  
+      129 +- **Never edit state by hand.** Use `terraform state mv`, `rm`
+          +, `import` and `terraform import`                             
+      130 +  blocks.                                                     
+      131 +- **Backend config cannot use variables or interpolation.** It
+          + is read before anything is                                   
+      132 +  evaluated. Use partial configuration plus `-backend-config=.
+          +..` for the parts that differ per                             
+      133 +  environment.                                                
+      134 +- **Migrating from local to remote:** add the `backend` block,
+          + then run `terraform init                                     
+      135 +  -migrate-state`. Terraform uploads the existing state and as
+          +ks for confirmation. Verify with                              
+      136 +  `terraform plan` — a correct migration shows **no changes**.
+          + Keep the local                                               
+      137 +  `terraform.tfstate` file until you have confirmed that, then
+          + delete it so there is no second                              
+      138 +  source of truth.                                            
+      139 +                                                              
+      140 +## 3. Managing secrets                                        
+      141 +                                                              
+      142 +### The core principle                                        
+      143 +                                                              
+      144 +**Terraform state is a secret.** Anything Terraform reads or c
+          +reates is stored in state in                                  
+      145 +plaintext. `sensitive = true` only redacts values from CLI out
+          +put and plan diffs; it does not                               
+      146 +encrypt them in state. So protecting secrets means protecting 
+          +state: encrypted bucket, restricted                           
+      147 +bucket policy, and never in git.                              
+      148 +                                                              
+      149 +### Where to put secret values                                
+      150 +                                                              
+      151 +In rough order of preference:                                 
+      152 +                                                              
+      153 +1. **Don't have the secret.** Let AWS generate it and never le
+          +t the value reach Terraform. For a                            
+      154 +   Cognito user, create them without a password and let the us
+          +er set it through the sign-up or                              
+      155 +   forgot-password flow.                                      
+      156 +2. **Reference it, don't define it.** Store the secret in SSM 
+          +Parameter Store (`SecureString`) or                           
+      157 +   Secrets Manager, created out of band, and have Terraform pa
+          +ss the *ARN* to the consumer. A                               
+      158 +   Lambda function then reads the value at runtime. The secret
+          + never enters state, and rotating                             
+      159 +   it does not require a Terraform run.                       
+      160 +3. **Environment variables.** `TF_VAR_cognito_test_user_passwo
+          +rd=...` keeps the value out of any                            
+      161 +   file. Combine with a secret manager CLI so it is never type
+          +d or stored:                                                  
+      162 +   ```bash                                                    
+      163 +   export TF_VAR_cognito_test_user_password="$(aws secretsmana
+          +ger get-secret-value \                                        
+      164 +     --secret-id workshop/test-user --query SecretString --out
+          +put text)"                                                    
+      165 +   ```                                                        
+      166 +4. **A gitignored `*.tfvars`** — acceptable for a local worksh
+          +op, as long as the ignore rule                                
+      167 +   exists first. This is what this project currently does.    
+      168 +                                                              
+      169 +Never: a default value in `variables.tf`, a literal in a `.tf`
+          + file, or a committed `tfvars`.                               
+      170 +                                                              
+      171 +### Mark them sensitive anyway                                
+      172 +                                                              
+      173 +```hcl                                                        
+      174 +variable "cognito_test_user_password" {                       
+      175 +  type      = string                                          
+      176 +  sensitive = true                                            
+      177 +}                                                             
+      178 +```                                                           
+      179 +                                                              
+      180 +This stops the value appearing in plan output, in `terraform o
+          +utput`, and in CI logs — which is a                           
+      181 +real and common leak path, even though it does nothing for sta
+          +te.                                                           
+      182 +                                                              
+      183 +### Never pass secrets as Lambda environment variables        
+      184 +                                                              
+      185 +Lambda environment variables are visible to anyone with `lambd
+          +a:GetFunction`, and they show up in                           
+      186 +the console. Pass a parameter name or secret ARN instead, and 
+          +let the function fetch the value                              
+      187 +with its execution role.                                      
+      188 +                                                              
+      189 +### If a secret is committed                                  
+      190 +                                                              
+      191 +1. Rotate it first. Assume it is compromised the moment it is 
+          +pushed — removing it from history                             
+      192 +   does not un-leak it.                                       
+      193 +2. Then clean history (`git filter-repo`, or BFG), and force-p
+          +ush.                                                          
+      194 +3. If it was never pushed and never committed — only staged — 
+          +`git rm --cached` is a complete                               
+      195 +   fix. This is the cheap case; it is worth checking which cas
+          +e you are in before doing anything                            
+      196 +   drastic.                                                   
+      197 +                                                              
+      198 +## 4. Other practices worth keeping                           
+      199 +                                                              
+      200 +- **Plan to a file, then apply that file.** `terraform plan -o
+          +ut=tfplan` followed by                                        
+      201 +  `terraform apply tfplan` guarantees you apply exactly what y
+          +ou reviewed. A bare                                           
+      202 +  `terraform apply` re-plans against whatever the state looks 
+          +like at that moment. Treat the plan                           
+      203 +  output as something to read, not scroll past: check the add/
+          +change/**destroy** counts.                                    
+      204 +- **A plan right after an apply should show no changes.** If i
+          +t does not, something in the                                  
+      205 +  configuration is non-deterministic — commonly a redeployment
+          + trigger built from a whole                                   
+      206 +  resource object rather than from IDs and single attributes. 
+      207 +- **Pin versions.** Constrain `required_version` and every pro
+          +vider's `version`, so an unrelated                            
+      208 +  upgrade does not change a plan.                             
+      209 +- **One file per logical component.** `api_gateway.tf`, `lambd
+          +a.tf`, `dynamodb.tf`, `cognito.tf`,                           
+      210 +  with `variables.tf`, `outputs.tf` and `providers.tf` alongsi
+          +de. Easier to review than a single                            
+      211 +  `main.tf`.                                                  
+      212 +- **Tag everything by default.** The provider's `default_tags`
+          + applies tags on the create call                              
+      213 +  itself, which matters when an account policy requires them. 
+      214 +- **Format and validate before committing.** `terraform fmt -r
+          +ecursive` and                                                 
+      215 +  `terraform validate`. Add `tflint` or `checkov` if you want 
+          +policy checks.                                                
+      216 +- **Keep generated artifacts out of the source tree.** `src/` 
+          +holds only your own code;                                     
+      217 +  third-party packages go into `build/` at package time.      
+      218 +                                                              
+      219 +## 5. Cleanup checklist for this repo                         
+      220 +                                                              
+      221 +Current state of this working copy, for reference:            
+      222 +                                                              
+      223 +- There is no `.gitignore`, so `git add` swept in 321 files: `
+          +build/` (310 files, 24 MB),                                   
+      224 +  `infrastructure/.terraform/` (6 files, 743 MB of provider bi
+          +naries), `terraform.tfstate`,                                 
+      225 +  `terraform.tfstate.backup`, `terraform.tfvars` and `tfplan`.
+      226 +- Those files are **staged but not committed**, and nothing ha
+          +s been pushed. So the Cognito test                            
+      227 +  user password that appears in both `terraform.tfvars` and `t
+          +erraform.tfstate` has not leaked,                             
+      228 +  and `git rm --cached` is a sufficient fix — no history rewri
+          +te, no rotation.                                              
+      229 +- The Terraform and Lambda source is committed on the `feature
+          +/users-service-implementation`                                
+      230 +  branch, not on `main`. `main` has only the specs, this READM
+          +E, `CLAUDE.md` and the conversation                           
+      231 +  log. **Do not run `terraform plan` or `apply` from `main`:**
+          + with no `.tf` files present,                                 
+      232 +  Terraform reads the state, finds no configuration, and plans
+          + to destroy all 25 live resources.                            
+      233 +                                                              
+      234 +To clean up, on the branch that has the source:               
+      235 +                                                              
+      236 +```bash                                                       
+      237 +git rm -r --cached build infrastructure/.terraform            
+      238 +git rm --cached infrastructure/terraform.tfstate \            
+      239 +                infrastructure/terraform.tfstate.backup \     
+      240 +                infrastructure/terraform.tfvars \             
+      241 +                infrastructure/tfplan                         
+      242 +```                                                           
+      243 +                                                              
+      244 +`git rm --cached` unstages only — every file stays on disk unt
+          +ouched.                                                       
+
+● Update(/workshop/README.md)
+  ⎿  Added 1 line, removed 1 line
+      26 
+      27  # Provider binaries and module cache — hundreds of MB, re-creat
+          ed by `terraform init`
+      28  .terraform/
+      29 -.terraform.lock.hcl   # see note below before ignoring this one
+      29 +# .terraform.lock.hcl — leave this COMMITTED in real projects; 
+         +see the note below                                             
+      30 
+      31  # Saved plans — binary, ephemeral, and they embed variable valu
+          es
+      32  tfplan
+
+● Nothing was deleted, and I didn't touch the index — all 321 files are still
+  staged and all four infrastructure/ files plus build/ are on disk as before.
+  The only change I made is to README.md.
+
+  What I wrote in README.md — five sections, with this project's specifics
+  folded in:
+
+  1. What never goes into git — a ready-to-paste .gitignore, plus a table
+     explaining why each path is excluded. Your original question is answered
+     there: terraform.tfstate.backup is the auto-written previous state,
+     carrying the same secrets as the state itself, and real state history
+     should come from a versioned remote backend rather than a stray local file.
+     I also flagged the one file people wrongly ignore — .terraform.lock.hcl
+     should normally be committed.
+  2. Managing the backend — why local state breaks down (no locking, no history,
+     no sharing), and an S3 backend block. Since you're on Terraform 1.17, it
+     uses native use_lockfile locking rather than the older DynamoDB lock table.
+     The block omits region and profile deliberately, per the rules in
+     CLAUDE.md, and the bucket name carries the workshop prefix the account
+     policy requires. Includes the -migrate-state procedure and the "verify with
+     a no-change plan" check.
+  3. Managing secrets — built around the point that matters most: state is a
+     secret, and sensitive = true only redacts output, it does not encrypt
+     state. Then a preference order for where secret values should live (don't
+     have it → reference an SSM/Secrets Manager ARN → TF_VAR_ env var →
+     gitignored tfvars), and the leak-response order: rotate first, then rewrite
+     history.
+  4. Other practices — plan-to-file, version pinning, file-per-component,
+     default_tags, fmt/validate.
+  5. Cleanup checklist for this repo — the concrete situation, and the git rm 
+     --cached commands for when you want them.
+
+  Two things from my investigation that are worth repeating outside the README:
+
+  - terraform.tfvars and terraform.tfstate both contain the Cognito test user's
+    password in cleartext, but since none of it is committed or pushed, there's
+    nothing to rotate. That stays true only as long as these files aren't
+    committed.
+  - Your Terraform and Lambda source is on feature/users-service-implementation
+    (5e283b0), not on main. On main there are no .tf files, but the state file
+    is present and describes 25 live resources — so a terraform plan run from
+    here would plan to destroy all of them. Switch branches before running any
+    Terraform.
+
+✻ Brewed for 1m 34s · done 12:42 PM
+
+❯ I dont see the terraform files that were generated. i think i messed up with  
+  git branch, how to                                                            
+   git pull origin main                                                         
+  From https://github.com/HaeyoonJo/API-with-Claude-Code-handson                
+   * branch            main       -> FETCH_HEAD                                 
+  hint: You have divergent branches and need to specify how to reconcile them.  
+  hint: You can do so by running one of the following commands sometime before  
+  hint: your next pull:                                                         
+  hint:                                                                         
+  hint:   git config pull.rebase false  # merge                                 
+  hint:   git config pull.rebase true   # rebase                                
+  hint:   git config pull.ff only       # fast-forward only                     
+  hint:                                                                         
+  hint: You can replace "git config" with "git config --global" to set a        
+  default                                                                       
+  hint: preference for all repositories. You can also pass --rebase,            
+  --no-rebase,                                                                  
+  hint: or --ff-only on the command line to override the configured default per 
+  hint: invocation.                                                             
+  fatal: Need to specify how to reconcile divergent branches.                   
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● Found it — and there's something urgent in there. Let me show you the actual
+  situation before fixing it:
+
+  Read 1 file, ran 4 shell commands (ctrl+o to expand)
+
+● All files are back. Now re-applying the README work on top of the restored
+  version:
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Update(/workshop/README.md)
+  ⎿  Added 75 lines
+      221  - **Keep generated artifacts out of the source tree.** `src/`
+           holds only your own code;
+      222    third-party packages go into `build/` at package time.
+      223 
+      224 +## 5. How this repo is set up                                 
+      225 +                                                              
+      226 +- `.gitignore` covers `infrastructure/.terraform/`, `*.tfstate
+          +*`, `tfplan`, `*.tfvars`, `build/`                            
+      227 +  and `__pycache__/`. `infrastructure/.terraform.lock.hcl` is 
+          +deliberately **not** ignored.                                 
+      228 +- `infrastructure/terraform.tfvars` holds the Cognito test use
+          +r's email and password. It stays                              
+      229 +  local and is never committed. To recreate it on a fresh clon
+          +e, write those two variables by                               
+      230 +  hand, or export them as `TF_VAR_cognito_test_user_email` / `
+          +TF_VAR_cognito_test_user_password`.                           
+      231 +- State is local (`infrastructure/terraform.tfstate`) and is n
+          +ot committed, which is acceptable                             
+      232 +  for a single-operator workshop stack that gets `terraform de
+          +stroy`ed at the end. For anything                             
+      233 +  longer-lived, move it to the S3 backend described in section
+          + 2.                                                           
+      234 +                                                              
+      235 +## 6. Git hygiene for an infrastructure repo                  
+      236 +                                                              
+      237 +The failure mode worth internalising: **add the `.gitignore` b
+          +efore the first `git add`.** A                                
+      238 +`git add -A` in a directory where you have already run `terraf
+          +orm init` and `terraform apply`                               
+      239 +stages the state file, the plan, the tfvars and several hundre
+          +d megabytes of provider binaries,                             
+      240 +and a later `git commit` captures all of it.                  
+      241 +                                                              
+      242 +Two defences:                                                 
+      243 +                                                              
+      244 +- **Check what you are about to commit, not just that it commi
+          +tted.** `git status --short` before                           
+      245 +  staging, and `git diff --cached --stat | tail -1` after, to 
+          +see the file count and size. A                                
+      246 +  README change that stages 321 files is a signal.            
+      247 +- **Know how far the mistake travelled.** `git branch -r --con
+          +tains <sha>` returning nothing                                
+      248 +  means the commit is local only, and `git reset --mixed <good
+          +-sha>` is a complete fix — the                                
+      249 +  commit is dropped from history while every file stays on dis
+          +k. Only once a commit is pushed do                            
+      250 +  you need history rewriting and credential rotation.         
+      251 +                                                              
+      252 +A related trap: a push of that commit would have failed anyway
+          +. GitHub rejects individual files                             
+      253 +over 100 MB, and the bundled `terraform-provider-aws` binary i
+          +s several hundred megabytes. An                               
+      254 +unexplained push rejection on an infrastructure repo usually m
+          +eans `.terraform/` got committed.                             
+      255 +                                                              
+      256 +### Recovering source files that "disappeared"                
+      257 +                                                              
+      258 +If files vanish from the working tree, they are almost always 
+          +still in git — you are just on a                              
+      259 +branch or commit that predates them. Diagnose before touching 
+          +anything:                                                     
+      260 +                                                              
+      261 +```bash                                                       
+      262 +git branch -vv                        # where am I, and am I a
+          +head/behind?                                                  
+      263 +git log --oneline --graph --all -15    # which branch actually
+          + has the work?                                                
+      264 +git reflog -10                         # what did I do recentl
+          +y?                                                            
+      265 +git log --all --oneline -- infrastructure/   # which commits t
+          +ouched these files?                                           
+      266 +```                                                           
+      267 +                                                              
+      268 +`git branch -vv` printing `[origin/main: ahead 1, behind 2]` i
+          +s the whole story in one line:                                
+      269 +local work that is not pushed, plus upstream work that is not 
+          +pulled. That is what "divergent                               
+      270 +branches" means.                                              
+      271 +                                                              
+      272 +### Resolving "Need to specify how to reconcile divergent bran
+          +ches"                                                         
+      273 +                                                              
+      274 +`git pull` refuses to guess between merging and rebasing. Rath
+          +er than picking one blind, remove                             
+      275 +the divergence first by dealing with the local commits, then f
+          +ast-forward:                                                  
+      276 +                                                              
+      277 +```bash                                                       
+      278 +git reset --mixed <last-good-sha>   # if the local commit was 
+          +a mistake; files stay on disk                                 
+      279 +git pull --ff-only origin main      # no merge commit, no reba
+          +se, no surprises                                              
+      280 +```                                                           
+      281 +                                                              
+      282 +If the local commits are wanted, rebase them onto the remote i
+          +nstead — this keeps a linear                                  
+      283 +history and is the right default for a branch only you are wor
+          +king on:                                                      
+      284 +                                                              
+      285 +```bash                                                       
+      286 +git pull --rebase origin main                                 
+      287 +```                                                           
+      288 +                                                              
+      289 +Set a once-and-for-all preference so the prompt stops appearin
+          +g:                                                            
+      290 +                                                              
+      291 +```bash                                                       
+      292 +git config --global pull.rebase true   # or: pull.ff only     
+      293 +```                                                           
+      294 +                                                              
+      295 +Note that a fast-forward will refuse to run if a file you have
+          + modified locally also changed                                
+      296 +upstream. Stash it, commit it, or copy it aside, fast-forward,
+          + then re-apply — do not reach for                             
+      297 +`git checkout -f`, which discards the local version outright. 
+      298 +                                                              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Fixed. Your Terraform files are back, and you caught a real problem just in
+  time.
+
+  What had happened
+
+  Your PR #1 was merged on GitHub, so origin/main had all the source. But your
+  local main had never pulled that merge — it was still sitting on b2d6926, from
+  before the implementation existed. On top of that stale base you committed
+  the README as 009332d. Hence ahead 1, behind 2: one local commit GitHub didn't
+  have, two commits (the implementation + the merge) you didn't have. That's
+  all "divergent branches" meant.
+
+  The urgent part: that README commit wasn't just the README. The 321 files
+  staged from the earlier git add went in with it — including terraform.tfstate,
+  terraform.tfstate.backup, tfplan, and terraform.tfvars with the Cognito 
+  password in cleartext. I verified with git branch -r --contains 009332d that
+  it had never been pushed, so nothing leaked and there's nothing to rotate.
+  (That push would have failed regardless — the bundled terraform-provider-aws
+  binary alone is well over GitHub's 100 MB file limit.)
+
+  What I did
+
+  1. Copied your README aside to /tmp/README.bestpractices.md.
+  2. git reset --mixed b2d6926 — dropped that commit from history, every file
+     left untouched on disk. This also removed the divergence: 0 ahead, 2 
+     behind.
+  3. git pull --ff-only origin main — a clean fast-forward, no merge commit. I
+     had to restore README.md to its committed version first, since it was the
+     one file modified both locally and upstream.
+  4. Re-applied the best-practices doc on top of the README that came down from
+     origin/main, keeping your "Converstation" section.
+
+  Nothing was deleted: terraform.tfstate, .backup, tfvars, tfplan, build/ and
+  .terraform/ are all still on disk exactly as they were — now correctly ignored
+  by the .gitignore that came down with the merge. git status shows only
+  README.md and claude-conversation.txt as modified. terraform validate passes,
+  so Terraform can see its configuration again and the destroy-everything hazard
+  is gone.
+
+  README now has six sections — what never goes in git, backend management (S3
+  with use_lockfile, no DynamoDB table needed on 1.17), secrets, general
+  practices, how this repo is set up, and a new section 6 on git hygiene: how to
+  diagnose missing files with git branch -vv / git log --graph --all / reflog,
+  how to resolve divergent branches, and why git branch -r --contains is the
+  first thing to check when you commit something you shouldn't have.
+
+  I haven't committed it — staging is yours:
+
+  git add README.md && git commit -m "Add Terraform best practices to README"
+
+  One thing worth deciding: git config --global pull.rebase true will stop that
+  prompt recurring, and rebase is the right default for branches only you work
+  on.
+
+✻ Cogitated for 2m 29s · done 12:47 PM
