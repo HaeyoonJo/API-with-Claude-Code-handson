@@ -1,0 +1,16 @@
+# Terraform
+infrastructure/.terraform/
+# .terraform.lock.hcl is intentionally NOT ignored: it pins the provider version.
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfvars
+!*.tfvars.example
+
+# Lambda packages assembled by Terraform
+build/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
