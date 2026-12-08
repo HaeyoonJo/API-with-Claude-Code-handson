@@ -14,6 +14,25 @@
   /home/participant/.claude/projects/-workshop/2293d2d8-3d37-4afc-be93-57fa0c673
   184.jsonl
 
+### A note on the committed transcripts
+
+`claude_sessions_backup/` holds the raw transcripts of the Claude Code sessions that built this
+project. They are committed deliberately, as the record of how the work was done.
+
+They contain **no credentials**: no access keys, no session tokens, no JWTs, no passwords, and no
+Terraform state. The transcripts discuss the Cognito test user's password but never print it. A
+scan of the working tree and of every diff in the repository's history confirms this.
+
+Any identifiers that appear in them — the account ID, the Cognito user pool and app client IDs, the
+API Gateway endpoint URL — are example data from a disposable practice account. Every resource in
+it is removed with `terraform destroy` at the end of the session, after which these values
+reference nothing and grant access to nothing. They are left unredacted so the transcripts remain
+a complete record of the session.
+
+Do not carry this habit into a project whose resources outlive the session. Identifiers like these
+are not secrets, but while the infrastructure behind them is alive they tell an attacker exactly
+where to aim — and git history keeps them long after you would like to have taken them back.
+
 ---
 
 # The Users Service
@@ -350,6 +369,12 @@ with its execution role.
 - State is local (`infrastructure/terraform.tfstate`) and is not committed, which is acceptable
   for a single-operator workshop stack that gets `terraform destroy`ed at the end. For anything
   longer-lived, move it to the S3 backend described in section 2.
+- `claude_sessions_backup/` is committed and holds no credentials. The account, Cognito and API
+  Gateway identifiers in it are example data from a disposable practice account that is destroyed
+  at the end of the session — see
+  [the note on the committed transcripts](#a-note-on-the-committed-transcripts). Session
+  transcripts capture whatever output scrolled past, so in a project with longer-lived
+  infrastructure, gitignore them or scrub them before committing.
 
 ## 6. Git hygiene for an infrastructure repo
 
