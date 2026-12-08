@@ -133,9 +133,13 @@ re-running `finalize` would close both gaps and allow SVG exports that render in
 | `src/authorizer/` | Cognito TOKEN authorizer Lambda |
 | `build/` | Lambda packages Terraform assembles. Generated, gitignored |
 | `tests/unit/` | pytest tests, with moto mocking DynamoDB |
-| `specs/` | Requirements, design and task specs — one directory per feature |
+| `specs/` | Requirements, design and task specs — one directory per feature (`users-service/`, `customer-search/`) |
 | `.archify/` | Generated diagrams (standalone HTML), the candidate JSON each was built from, and validation receipts. Committed |
+| `.claude/` | Claude Code settings and project skills: the `Stop` hook that keeps this README current, and the `test` skill |
+| `claude_sessions_backup/` | Transcripts of the sessions that built the project. Committed on purpose — see the note above on what they do and do not contain |
 | `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
+| `CLAUDE.md` | Workstation, AWS account limits, and project conventions — the full list |
+| `AGENTS.md` | The same rules, condensed, for agents that do not read `CLAUDE.md` |
 
 ## Endpoints
 
