@@ -6,13 +6,12 @@
 > Terraform state and secrets are handled, what is deliberately kept out of git, and how to migrate
 > from local state to a shared backend when more than one person works on the stack.
 
-### Converstation
+### Conversation
 
-  If you want the raw, complete record instead, this session is already on disk
-  as JSONL:
-
-  /home/participant/.claude/projects/-workshop/2293d2d8-3d37-4afc-be93-57fa0c673
-  184.jsonl
+If you want the raw, complete record of how this was built, it is committed as plain text in
+[`claude_sessions_backup/`](claude_sessions_backup/) — five transcripts covering the initial build
+(`claude-conversation.txt`), the business-login work, tasks 3-6, the Stop hook setup, and a git
+authentication session. The note below covers what they do and do not contain.
 
 ### A note on the committed transcripts
 
