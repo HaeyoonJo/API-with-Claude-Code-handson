@@ -16,6 +16,106 @@
 
 ---
 
+# The Users Service
+
+A serverless REST API over user records (`userid`, `name`, `email`, `createdAt`, `updatedAt`), with
+Amazon Cognito sign-in. Terraform defines the infrastructure and Python 3.13 Lambda functions run
+the code.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    client["API Consumer<br/>HTTPS client"]
+
+    subgraph region["AWS Region — resolved from AWS_REGION, never hardcoded"]
+        cognito["Cognito User Pool<br/>workshop-users-pool"]
+        apigw["API Gateway REST v1<br/>regional, prod stage"]
+        authorizer["Authorizer Lambda<br/>TOKEN, result TTL 0"]
+        users["Users Lambda<br/>python3.13, arm64"]
+        table[("DynamoDB workshop-users<br/>pk: userid")]
+        gsi[("email-index GSI<br/>hash: email, projection ALL")]
+        logs["CloudWatch Logs<br/>30-day retention"]
+        xray["X-Ray<br/>active tracing"]
+    end
+
+    client -- "sign in, get access token" --> cognito
+    client == "HTTPS + Bearer token" ==> apigw
+    apigw -- "TOKEN authorizer" --> authorizer
+    authorizer -- "fetch JWKS, verify RS256" --> cognito
+    apigw == "aws_proxy invoke" ==> users
+    users == "get / put / delete / scan" ==> table
+    users -- "Query by email" --> gsi
+    table -. "projects every item" .-> gsi
+    apigw -. "access logs" .-> logs
+    users -. "JSON request logs" .-> logs
+    authorizer -. "rejection reasons" .-> logs
+    apigw -. "stage traces" .-> xray
+    users -. "traces" .-> xray
+```
+
+The thick arrows are the primary path: a consumer holding a Cognito access token calls API Gateway,
+which runs the TOKEN authorizer on every request before proxying to the Users Lambda, which reads
+and writes the table. Dashed arrows are observability, not request flow.
+
+There is no VPC, subnet or security group — the stack is fully serverless, so nothing is
+network-isolated — and no custom domain or ACM certificate, so callers use the `execute-api` URL.
+Two things this diagram deliberately does not claim: there is no identified production consumer
+(only a Cognito test user exists), and `GET /users` and `GET /users/search` each return a single
+page, because pagination is undefined.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `infrastructure/` | All Terraform, one file per logical component. Run `terraform` here |
+| `src/users/` | CRUD and search Lambda (`handler.py`). Standard library and boto3 only, so no `requirements.txt` |
+| `src/authorizer/` | Cognito TOKEN authorizer Lambda |
+| `build/` | Lambda packages Terraform assembles. Generated, gitignored |
+| `tests/unit/` | pytest tests, with moto mocking DynamoDB |
+| `specs/` | Requirements, design and task specs — one directory per feature |
+| `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
+
+## Endpoints
+
+Every method except OPTIONS requires a Cognito **access** token in `Authorization: Bearer <token>`.
+A missing or invalid token is a 401. Every response carries `Access-Control-Allow-Origin: *`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/users` | List records (one scan page; pagination is out of MVP scope) |
+| POST | `/users` | Create a record. The `userid` is a server-generated uuid4, never taken from the client |
+| GET | `/users/search?email=<value>` | Find records by exact email. A missing `email` is a 400; no match is a 200 with `[]` |
+| GET | `/users/{userid}` | Read one record |
+| PUT | `/users/{userid}` | Replace one record. Uses `put_item` and preserves the stored `createdAt`, because the execution role does not allow `dynamodb:UpdateItem` |
+| DELETE | `/users/{userid}` | Delete one record |
+
+API Gateway matches the literal `search` segment ahead of the `{userid}` path variable, so the two
+GET routes under `/users/` do not collide.
+
+## Data store
+
+DynamoDB table `workshop-users`: partition key `userid` (S), `PAY_PER_REQUEST`, with one global
+secondary index.
+
+| Index | Partition key | Projection | Used by |
+|---|---|---|---|
+| `email-index` | `email` (S) | ALL | `GET /users/search`, as a Query rather than a table scan |
+
+`email` is an index key, not a unique constraint, so a search can legitimately return more than one
+record. Adding the index was an in-place table update that preserved the existing items.
+
+## Running the tests
+
+```bash
+python3.13 -m pytest tests/unit/
+```
+
+moto 5 mocks the table including `email-index`, and the authorizer tests sign tokens with RSA keys
+generated in-process, so no test reaches AWS or Cognito.
+
+---
+
 # Terraform project best practices
 
 Reference notes for this project: what belongs in git, how to manage state, and how to handle

@@ -10,6 +10,9 @@ tfplan
 # Lambda packages assembled by Terraform
 build/
 
+# Archify diagram artifacts (generated HTML + receipts; the README embeds Mermaid instead)
+.archify/
+
 # Python
 __pycache__/
 *.pyc

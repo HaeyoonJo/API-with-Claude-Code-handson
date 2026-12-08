@@ -1,0 +1,1130 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Opus 5 · Amazon Bedrock
+ ▝▝   ▝▝   /workshop
+
+
+❯ /clear                                                                        
+
+! mkdir -p specs/customer-search                                                
+  ⎿  (Bash completed with no output)
+
+● Noted — specs/customer-search/ is created. Let me know what you'd like in it
+  (requirements, design, tasks) and I'll get started.
+
+✻ Sautéed for 3s · done 2:57 PM
+
+❯ Read specs/customer-search/ and implement the customer search feature on top  
+  of the                                                                        
+  existing codebase. Work through the tasks in tasks.md in order, deploying     
+  after                                                                         
+  each task group. For API checks, use the Cognito test user saved in           
+  .env.test.                                                                    
+  Check off each subtask in tasks.md as you complete it.                        
+
+● I'll start by reading the specs.
+
+  Searched for 1 pattern, listed 2 directories, ran 1 shell command (ctrl+o to expand)
+
+● Both inputs the task depends on are missing, so let me check whether they
+  exist somewhere else before I ask.
+
+  Searched for 2 patterns, ran 3 shell commands (ctrl+o to expand)
+
+● Before I ask anything, here's what I found — one blocker is real, one isn't:
+
+  specs/customer-search/ is empty. The mkdir -p specs/customer-search you ran
+  just before created it; there's no requirements.md, design.md, or tasks.md in
+  it. I checked the other branches (main, feature/users-service-implementation),
+  the full git history across all branches, the stash, and grepped the repo
+  including the session transcripts in claude_sessions_backup/ for "customer
+  search" — nothing. The spec has never existed in this repo, so there are no
+  tasks for me to work through in order.
+
+  .env.test also doesn't exist (it's gitignored by design, per ONBOARDING
+  section 11, and isn't anywhere on the filesystem) — but this one doesn't block
+  me. The Cognito test user is already available two other ways:
+  cognito_test_user_email / cognito_test_user_password in
+  infrastructure/terraform.tfvars, and the test_user_email / test_user_password
+  Terraform outputs. I'll use those for API checks and won't print the password
+  value.
+
+  So the only thing I need from you is the spec itself. I don't want to invent
+  the feature — "customer search" could mean a GSI-backed exact lookup by email,
+  a prefix search on name, or a filtered scan with pagination, and those are
+  different designs with different task lists.
+
+● Answered Claude's questions:
+  ⎿  · specs/customer-search/ is empty — how should I get the spec for this 
+     feature? → You'll add the spec files
+
+● I'll wait for the spec files. In the meantime, let me do the prep that any
+  version of this feature needs — understanding the existing code I'd build on,
+  and the tasks.md checkbox format I'll need to maintain.
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+● I'm set up and waiting on the spec files. Here's where things stand:
+
+  Ready to go. I've read the existing pieces any version of this feature builds
+  on:
+  - src/users/handler.py:170 — a ROUTES dict keyed on (httpMethod, resource), so
+    a new search route slots in cleanly. list_users is a bare table.scan() with
+    pagination explicitly out of MVP scope (handler.py:91).
+  - infrastructure/dynamodb.tf — workshop-users, hash key userid, no secondary 
+    index today. Most search designs will need a GSI added here, which the
+    users-lambda role already anticipates (dynamodb:Query is allowed on the
+    table's indexes).
+  - specs/users-service/tasks.md — the checkbox format I'll mirror: - [x] / - [ 
+    ], grouped into numbered task groups, each infra group ending in plan 
+    -out=tfplan → summarize adds/changes/destroys → apply tfplan → a live check.
+
+  Two notes on your instructions, so there are no surprises later:
+
+  1. .env.test doesn't exist. I'll use cognito_test_user_email /
+     cognito_test_user_password from infrastructure/terraform.tfvars (also
+     exposed as the test_user_email / test_user_password outputs) for the API
+     checks instead. The app client has USER_PASSWORD_AUTH enabled and no client
+     secret, so I can get an access token directly. If you'd rather I create a
+     real .env.test, say so — it's gitignored, so it won't be committed either
+     way.
+  2. Deploys need your go-ahead. ONBOARDING section 11 tells agents to ask
+     before each terraform apply. So at each task group I'll run plan 
+     -out=tfplan, summarize the adds/changes/destroys, and wait for your
+     confirmation before applying — rather than deploying unattended.
+
+  Drop requirements.md, design.md, and tasks.md into specs/customer-search/ and
+  tell me when they're in; I'll read all three and start on task group 1.
+
+✻ Churned for 1m 29s · done 3:02 PM
+
+❯ Read specs/customer-search/ and implement the customer search feature on top  
+  of the                                                                        
+  existing codebase. Work through the tasks in tasks.md in order, deploying     
+  after                                                                         
+  each task group. For API checks, use the Cognito test user saved in           
+  .env.test.                                                                    
+  Check off each subtask in tasks.md as you complete it.                        
+
+● Let me check whether the spec files have landed.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The spec files are in now. Reading all three.
+
+  Read 3 files (ctrl+o to expand)
+
+● Spec read. Before I write anything, let me check it against the actual
+  codebase — a few paths in it don't match what's on disk.
+
+  Read 4 files (ctrl+o to expand)
+
+● I have the full picture now. Let me flag the spec-vs-code mismatches up front,
+  then start.
+
+  The spec was written against slightly different filenames/API style than
+  what's on disk. The intent is unambiguous in every case, so I'll adapt rather
+  than stop:
+
+  ┌────────────────────────────────────┬────────────────────────────────────┐
+  │     design.md / tasks.md says      │          Actual codebase           │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ infrastructure/ddb.tf              │ infrastructure/dynamodb.tf         │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ src/users/lambda_function.py       │ src/users/handler.py               │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ route_key == 'GET /users/search'   │ REST API v1: ROUTES[("GET",        │
+  │ (HTTP API v2 style)                │ "/users/search")]                  │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ response(...), bare return 400     │ _response(...), raise              │
+  │                                    │ ValidationError → 400              │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ security scheme                    │ CognitoTokenAuthorizer (design     │
+  │ lambdaTokenAuthorizer              │ says to use my MVP's name)         │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ Cognito test user in .env.test     │ terraform.tfvars (file doesn't     │
+  │                                    │ exist; flagged earlier)            │
+  └────────────────────────────────────┴────────────────────────────────────┘
+
+  On deploys: you said to deploy after each task group, so I'll run plan 
+  -out=tfplan, summarize the adds/changes/destroys, and apply without stopping
+  to ask — except if a plan shows anything destroyed or replaced, where I'll
+  stop and check with you first (ONBOARDING §10 calls an unexpected destroy the
+  thing to catch).
+
+  Let me confirm the baseline before touching anything.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Baseline: table ACTIVE, no GSI, Terraform initialized. Let me confirm the
+  existing stack has a clean plan before I add anything — otherwise I can't
+  attribute later diffs to my changes.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Clean baseline confirmed. Task 1: DynamoDB GSI.
+
+● Update(infrastructure/dynamodb.tf)
+  ⎿  Added 17 lines
+       8      type = "S"
+       9    }
+      10 
+      11 +  # Only key attributes are declared here; DynamoDB is schemale
+         +ss for the rest.                                               
+      12 +  # email is a key of email-index below, so it needs a definiti
+         +on.                                                            
+      13 +  attribute {                                                  
+      14 +    name = "email"                                             
+      15 +    type = "S"                                                 
+      16 +  }                                                            
+      17 +                                                               
+      18 +  # Search by email (specs/customer-search). A Query on this in
+         +dex replaces the                                               
+      19 +  # full table scan the search would otherwise need. Every reco
+         +rd carries an                                                  
+      20 +  # email, so the index holds every record. The table is PAY_PE
+         +R_REQUEST, so the                                              
+      21 +  # index inherits that billing and declares no capacity of its
+         + own.                                                          
+      22 +  global_secondary_index {                                     
+      23 +    name            = "email-index"                            
+      24 +    hash_key        = "email"                                  
+      25 +    projection_type = "ALL"                                    
+      26 +  }                                                            
+      27 +                                                               
+      28    tags = {
+      29      Name = "${var.workshop_stack_base_name}-users"
+      30    }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan: 0 to add, 1 to change, 0 to destroy — an in-place table update, no
+  replacement, so existing data is safe. That's the key thing to verify when
+  adding a GSI. Applying.
+
+  (The hash_key is deprecated warning is pre-existing on the table resource, not
+  from my change — I'm leaving it alone as out of scope.)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Now verifying the GSI reached ACTIVE (task 1.3).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 1 done. Checking off the subtasks.
+● Update(specs/customer-search/tasks.md)
+  ⎿  Added 7 lines, removed 3 lines
+       2 
+       3  ## Task 1: DynamoDB GSI
+       4 
+       5 -- [ ] 1.1 Update `infrastructure/ddb.tf` to add a GSI on the `e
+         -mail` attribute (index name: `email-index`)                    
+       6 -- [ ] 1.2 Run `terraform apply` to add the GSI to the existing 
+         -table                                                          
+       7 -- [ ] 1.3 Verify the GSI appears in the DynamoDB console as ACT
+         -IVE                                                            
+       5 +- [x] 1.1 Update `infrastructure/ddb.tf` to add a GSI on the `e
+         +mail` attribute (index name: `email-index`)                    
+       6 +      — the file is `infrastructure/dynamodb.tf`; also added th
+         +e `email` attribute definition the index key needs             
+       7 +- [x] 1.2 Run `terraform apply` to add the GSI to the existing 
+         +table — plan was 0 add, 1 change,                              
+       8 +      0 destroy (in-place table update, existing data preserved
+         +)                                                              
+       9 +- [x] 1.3 Verify the GSI appears in the DynamoDB console as ACT
+         +IVE — verified with                                            
+      10 +      `aws dynamodb describe-table` instead of the console: `em
+         +ail-index`, HASH `email`,                                      
+      11 +      projection ALL, status ACTIVE, backfill complete         
+      12 
+      13  ## Task 2: Search Handler
+      14 
+
+● Task 2: Search handler. Adding the route to src/users/handler.py, adapted to
+  the REST-API-v1 ROUTES dict and the existing ValidationError idiom.
+
+● Update(src/users/handler.py)
+  ⎿  Added 1 line
+      10  from datetime import datetime, timezone
+      11 
+      12  import boto3
+      13 +from boto3.dynamodb.conditions import Key                      
+      14  from botocore.exceptions import ClientError
+      15 
+      16  logger = logging.getLogger()
+
+● Update(src/users/handler.py)
+  ⎿  Added 4 lines
+      23  TABLE_NAME = os.environ["USERS_TABLE_NAME"]
+      24  table = boto3.resource("dynamodb").Table(TABLE_NAME)
+      25 
+      26 +# The email GSI backing GET /users/search. Defined in infrastru
+         +cture/dynamodb.tf;                                             
+      27 +# the name is part of that contract, so it is a constant rather
+         + than a setting.                                               
+      28 +EMAIL_INDEX_NAME = "email-index"                               
+      29 +                                                               
+      30  CORS_HEADERS = {
+      31      "Content-Type": "application/json",
+      32      "Access-Control-Allow-Origin": "*",
+
+● Update(src/users/handler.py)
+  ⎿  Added 24 lines
+       98      return _response(200, result.get("Items", []))
+       99 
+      100 
+      101 +def search_users(event):                                      
+      102 +    """GET /users/search?email=<value> — exact-match lookup on
+          + the email GSI.                                               
+      103 +                                                              
+      104 +    Queries email-index instead of scanning the table. API Gat
+          +eway omits                                                    
+      105 +    queryStringParameters entirely (null) when the request car
+          +ries no query                                                 
+      106 +    string, so the fallback to {} comes before reading the par
+          +ameter.                                                       
+      107 +                                                              
+      108 +    One query page, like list_users: pagination is out of MVP 
+          +scope.                                                        
+      109 +    """                                                       
+      110 +    email = (event.get("queryStringParameters") or {}).get("em
+          +ail")                                                         
+      111 +    if not isinstance(email, str) or not email.strip():       
+      112 +        raise ValidationError("'email' query parameter is requ
+          +ired")                                                        
+      113 +                                                              
+      114 +    # create_user and update_user store the stripped value, so
+          + the search term is                                           
+      115 +    # stripped too; otherwise a padded query string could neve
+          +r match a record.                                             
+      116 +    result = table.query(                                     
+      117 +        IndexName=EMAIL_INDEX_NAME,                           
+      118 +        KeyConditionExpression=Key("email").eq(email.strip()),
+      119 +    )                                                         
+      120 +                                                              
+      121 +    # No match is an empty list with a 200, not a 404: this is
+          + a collection.                                                
+      122 +    return _response(200, result.get("Items", []))            
+      123 +                                                              
+      124 +                                                              
+      125  def create_user(event):
+      126      """POST /users — the userid is generated here, never taken
+            from the client."""
+      127      name, email = _validate(_parse_body(event))
+
+● Update(src/users/handler.py)
+  ⎿  Added 3 lines
+      199  ROUTES = {
+      200      ("GET", "/users"): list_users,
+      201      ("POST", "/users"): create_user,
+      202 +    # API Gateway matches the literal "search" segment ahead o
+          +f the {userid}                                                
+      203 +    # variable, so this resource never collides with GET /user
+          +s/{userid}.                                                   
+      204 +    ("GET", "/users/search"): search_users,                   
+      205      ("GET", "/users/{userid}"): get_user,
+      206      ("PUT", "/users/{userid}"): update_user,
+      207      ("DELETE", "/users/{userid}"): delete_user,
+
+● Task 2.3: confirming the execution role allows dynamodb:Query on the index
+  ARN, with no IAM change.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● dynamodb:Query is allowed on the index ARN — no IAM change needed, exactly as
+  the design predicted. (UpdateItem shows implicitDeny, confirming why the
+  handler never uses it.)
+
+  Now redeploying the Lambda (task 2.4).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Plan: aws_lambda_function.users updated in-place only — no destroys. Applying.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 2.5: invoking the deployed Lambda directly with a GET /users/search
+  event.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All three paths work against the deployed function. Checking off Task 2.
+
+● Update(specs/customer-search/tasks.md)
+  ⎿  Added 11 lines, removed 6 lines
+      12 
+      13  ## Task 2: Search Handler
+      14 
+      15 -- [ ] 2.1 Update `src/users/lambda_function.py` to add the `GET
+         - /users/search` route                                          
+      16 -- [ ] 2.2 Add `boto3.dynamodb.conditions.Key` import for the qu
+         -ery expression                                                 
+      17 -- [ ] 2.3 Confirm with the AWS CLI that the pre-created role `w
+         -orkshop-users-lambda-role` allows                              
+      15 +- [x] 2.1 Update `src/users/lambda_function.py` to add the `GET
+         + /users/search` route — the file is                            
+      16 +        `src/users/handler.py`; added `search_users` plus a `("
+         +GET", "/users/search")` entry in `ROUTES`                      
+      17 +        (REST API v1 keys on `(httpMethod, resource)`, not a v2
+         + `route_key`)                                                  
+      18 +- [x] 2.2 Add `boto3.dynamodb.conditions.Key` import for the qu
+         +ery expression                                                 
+      19 +- [x] 2.3 Confirm with the AWS CLI that the pre-created role `w
+         +orkshop-users-lambda-role` allows                              
+      20          `dynamodb:Query` on the index ARN (`<users table ARN>/i
+          ndex/email-index`); no IAM change
+      19 -- [ ] 2.4 Run `terraform apply` to redeploy the Lambda         
+      20 -- [ ] 2.5 Test the search route directly with the AWS CLI (invo
+         -ke the Lambda with a                                           
+      21 -        `GET /users/search` event)                             
+      21 +        — `aws iam simulate-principal-policy` returns `allowed`
+         + for `dynamodb:Query` on                                       
+      22 +        `.../table/workshop-users/index/email-index`. No IAM ch
+         +ange made                                                      
+      23 +- [x] 2.4 Run `terraform apply` to redeploy the Lambda — 0 add,
+         + 1 change, 0 destroy                                           
+      24 +- [x] 2.5 Test the search route directly with the AWS CLI (invo
+         +ke the Lambda with a                                           
+      25 +        `GET /users/search` event) — search hit returns 200 wit
+         +h the record; a missing `email`                                
+      26 +        parameter returns 400 `{"message": "'email' query param
+         +eter is required"}`                                            
+      27 
+      28  ## Task 3: API Gateway Update
+      29 
+
+● Task 3: API Gateway. Adding /users/search to the OpenAPI body, using my MVP's
+  CognitoTokenAuthorizer scheme so the endpoint is protected (requirement 1,
+  criterion 4).
+
+● Update(infrastructure/api-gateway.tf)
+  ⎿  Added 13 lines
+      76          }
+      77          options = local.cors_options_operation
+      78        }
+      79 +      # Declared before /users/{userid} for readability only: A
+         +PI Gateway matches the                                         
+      80 +      # literal "search" segment ahead of the path variable wha
+         +tever the order here.                                          
+      81 +      "/users/search" = {                                      
+      82 +        get = {                                                
+      83 +          summary    = "Search user records by email"          
+      84 +          security   = local.secured                           
+      85 +          parameters = local.email_query_parameter             
+      86 +          responses  = local.ok_response                       
+      87 +                                                               
+      88 +          "x-amazon-apigateway-integration" = local.lambda_inte
+         +gration                                                        
+      89 +        }                                                      
+      90 +        options = local.cors_options_operation                 
+      91 +      }                                                        
+      92        "/users/{userid}" = {
+      93          get = {
+      94            summary                           = "Read one user re
+          cord"
+
+● Update(infrastructure/api-gateway.tf)
+  ⎿  Added 9 lines
+      47      }
+      48    }
+      49 
+      50 +  # Documents the contract only: no request validator is attach
+         +ed to this API, so the                                         
+      51 +  # search function itself rejects a missing email with its own
+         + 400 and message.                                              
+      52 +  email_query_parameter = [{                                   
+      53 +    name     = "email"                                         
+      54 +    in       = "query"                                         
+      55 +    required = true                                            
+      56 +    schema   = { type = "string" }                             
+      57 +  }]                                                           
+      58 +                                                               
+      59    userid_path_parameter = [{
+      60      name     = "userid"
+      61      in       = "path"
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● A destroy appeared in the plan. Per what I said, let me confirm exactly what
+  it is before applying.
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● The destroy is aws_api_gateway_deployment.users being replaced — create+delete
+  in that order, via its create_before_destroy lifecycle. That's the normal
+  redeployment mechanism (new deployment created, stage repointed, old one
+  removed); no table, function, or data is touched. This is expected, so I'm
+  proceeding.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Clean plan after apply (exit 0) — the redeployment triggers are sound.
+  /users/search is live.
+
+  Task 3.3: getting an access token for the Cognito test user and calling the
+  real endpoint. (Password comes from the Terraform output into a shell
+  variable; it's never printed.)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● That's the documented post-deployment transient: {"message": "User not found"}
+  is get_user's message, so the request reached the previous deployment and
+  matched /users/{userid} with userid="search". CLAUDE.md says wait 30s and
+  retry before concluding. Auth is working correctly (401 without a token).
+
+● For a single "it's ready" signal, a background until loop is the right tool.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● While that waits, Task 5 (unit tests) doesn't depend on the deployment, so let
+  me do it now. First the moto fixture needs the GSI (5.1), and proxy_event
+  needs to carry a query string.
+
+● Update(tests/unit/conftest.py)  ⎿  Added 2 lines
+      19  from moto import mock_aws
+      20 
+      21  TABLE_NAME = "workshop-users"
+      22 +# Mirrors the index in infrastructure/dynamodb.tf and EMAIL_IND
+         +EX_NAME in the handler.                                        
+      23 +EMAIL_INDEX_NAME = "email-index"                               
+      24 
+      25  USER_POOL_ID = "us-west-2_testpool"
+      26  ISSUER = f"https://cognito-idp.us-west-2.amazonaws.com/{USER_PO
+          OL_ID}"
+
+● Background command "Wait for new deployment to serve search route" completed
+  (exit code 0)
+
+● The deployment caught up — search route is live. I'll finish the test edits,
+  then verify the API.
+
+● Update(tests/unit/conftest.py)
+  ⎿  Added 12 lines, removed 1 line
+      54      boto3.resource("dynamodb").create_table(
+      55          TableName=TABLE_NAME,
+      56          KeySchema=[{"AttributeName": "userid", "KeyType": "HASH
+          "}],
+      57 -        AttributeDefinitions=[{"AttributeName": "userid", "Attr
+         -ibuteType": "S"}],                                             
+      57 +        AttributeDefinitions=[                                 
+      58 +            {"AttributeName": "userid", "AttributeType": "S"}, 
+      59 +            # Key of email-index, so it needs a declaration.   
+      60 +            {"AttributeName": "email", "AttributeType": "S"},  
+      61 +        ],                                                     
+      62          BillingMode="PAY_PER_REQUEST",
+      63 +        GlobalSecondaryIndexes=[                               
+      64 +            {                                                  
+      65 +                "IndexName": EMAIL_INDEX_NAME,                 
+      66 +                "KeySchema": [{"AttributeName": "email", "KeyTy
+         +pe": "HASH"}],                                                 
+      67 +                "Projection": {"ProjectionType": "ALL"},       
+      68 +            }                                                  
+      69 +        ],                                                     
+      70      )
+      71 
+      72 
+
+● Update(tests/unit/conftest.py)
+  ⎿  Added 8 lines, removed 2 lines
+      149      return _patch
+      150 
+      151 
+      152 -def proxy_event(method, resource, body=None, userid=None):    
+      153 -    """Minimal API Gateway REST proxy event."""               
+      152 +def proxy_event(method, resource, body=None, userid=None, quer
+          +y=None):                                                      
+      153 +    """Minimal API Gateway REST proxy event.                  
+      154 +                                                              
+      155 +    pathParameters and queryStringParameters are None, not {},
+          + when the request                                             
+      156 +    carries neither — that is what API Gateway actually sends,
+          + and the handler                                              
+      157 +    has to cope with it.                                      
+      158 +    """                                                       
+      159      return {
+      160          "httpMethod": method,
+      161          "resource": resource,
+      162          "pathParameters": {"userid": userid} if userid else No
+           ne,
+      163 +        "queryStringParameters": query,                       
+      164          "body": body,
+      165      }
+      166 
+
+● Now the search tests (5.2–5.4), plus one for acceptance criterion 5 (must use
+  the GSI, not a scan).
+
+● Update(tests/unit/test_users.py)
+  ⎿  Added 121 lines
+      136      assert {record["userid"] for record in body_of(response)}
+           == created
+      137 
+      138 
+      139 +# --- search by email ----------------------------------------
+          +----------------                                              
+      140 +                                                              
+      141 +                                                              
+      142 +def test_search_returns_the_matching_record(users, context):  
+      143 +    record = create(users, context, email="ada@example.com")  
+      144 +    create(users, context, name="Grace Hopper", email="grace@e
+          +xample.com")                                                  
+      145 +                                                              
+      146 +    response = users.lambda_handler(                          
+      147 +        proxy_event("GET", SEARCH, query={"email": "ada@exampl
+          +e.com"}), context                                             
+      148 +    )                                                         
+      149 +                                                              
+      150 +    assert response["statusCode"] == 200                      
+      151 +    assert body_of(response) == [record]                      
+      152 +                                                              
+      153 +                                                              
+      154 +def test_search_returns_every_record_sharing_an_email(users, c
+          +ontext):                                                      
+      155 +    """email is a GSI partition key, not a unique constraint: 
+          +duplicates all come back."""                                  
+      156 +    first = create(users, context, name="Ada", email="shared@e
+          +xample.com")                                                  
+      157 +    second = create(users, context, name="Ada Again", email="s
+          +hared@example.com")                                           
+      158 +                                                              
+      159 +    response = users.lambda_handler(                          
+      160 +        proxy_event("GET", SEARCH, query={"email": "shared@exa
+          +mple.com"}), context                                          
+      161 +    )                                                         
+      162 +                                                              
+      163 +    assert response["statusCode"] == 200                      
+      164 +    assert {r["userid"] for r in body_of(response)} == {first[
+          +"userid"], second["userid"]}                                  
+      165 +                                                              
+      166 +                                                              
+      167 +def test_search_without_a_match_is_200_and_an_empty_list(users
+          +, context):                                                   
+      168 +    create(users, context, email="ada@example.com")           
+      169 +                                                              
+      170 +    response = users.lambda_handler(                          
+      171 +        proxy_event("GET", SEARCH, query={"email": "nobody@exa
+          +mple.com"}), context                                          
+      172 +    )                                                         
+      173 +                                                              
+      174 +    assert response["statusCode"] == 200                      
+      175 +    assert body_of(response) == []                            
+      176 +                                                              
+      177 +                                                              
+      178 +def test_search_on_an_empty_table_is_200_and_an_empty_list(use
+          +rs, context):                                                 
+      179 +    response = users.lambda_handler(                          
+      180 +        proxy_event("GET", SEARCH, query={"email": "nobody@exa
+          +mple.com"}), context                                          
+      181 +    )                                                         
+      182 +                                                              
+      183 +    assert response["statusCode"] == 200                      
+      184 +    assert body_of(response) == []                            
+      185 +                                                              
+      186 +                                                              
+      187 +@pytest.mark.parametrize(                                     
+      188 +    "query",                                                  
+      189 +    [                                                         
+      190 +        pytest.param(None, id="no-query-string"),             
+      191 +        pytest.param({}, id="empty-query-string"),            
+      192 +        pytest.param({"name": "Ada"}, id="wrong-parameter"),  
+      193 +        pytest.param({"email": ""}, id="empty-email"),        
+      194 +        pytest.param({"email": "   "}, id="whitespace-email"),
+      195 +        pytest.param({"email": None}, id="null-email"),       
+      196 +    ],                                                        
+      197 +)                                                             
+      198 +def test_search_without_a_usable_email_parameter_is_400(users,
+          + context, query):                                             
+      199 +    response = users.lambda_handler(proxy_event("GET", SEARCH,
+          + query=query), context)                                       
+      200 +                                                              
+      201 +    assert response["statusCode"] == 400                      
+      202 +    assert "message" in body_of(response)                     
+      203 +                                                              
+      204 +                                                              
+      205 +def test_search_strips_whitespace_so_it_matches_the_stored_val
+          +ue(users, context):                                           
+      206 +    """create stores the stripped email, so the search term is
+          + stripped to match."""                                        
+      207 +    record = create(users, context, email="ada@example.com")  
+      208 +                                                              
+      209 +    response = users.lambda_handler(                          
+      210 +        proxy_event("GET", SEARCH, query={"email": "  ada@exam
+          +ple.com  "}), context                                         
+      211 +    )                                                         
+      212 +                                                              
+      213 +    assert response["statusCode"] == 200                      
+      214 +    assert body_of(response) == [record]                      
+      215 +                                                              
+      216 +                                                              
+      217 +def test_search_queries_the_index_and_never_scans(users, conte
+          +xt, monkeypatch):                                             
+      218 +    """Acceptance criterion 5: the search uses the GSI, not a 
+          +full table scan."""                                           
+      219 +    create(users, context, email="ada@example.com")           
+      220 +                                                              
+      221 +    def fail(*args, **kwargs):                                
+      222 +        raise AssertionError("search must query email-index, n
+          +ever scan the table")                                         
+      223 +                                                              
+      224 +    monkeypatch.setattr(users.table, "scan", fail)            
+      225 +                                                              
+      226 +    queried = {}                                              
+      227 +    real_query = users.table.query                            
+      228 +                                                              
+      229 +    def spy(**kwargs):                                        
+      230 +        queried.update(kwargs)                                
+      231 +        return real_query(**kwargs)                           
+      232 +                                                              
+      233 +    monkeypatch.setattr(users.table, "query", spy)            
+      234 +                                                              
+      235 +    response = users.lambda_handler(                          
+      236 +        proxy_event("GET", SEARCH, query={"email": "ada@exampl
+          +e.com"}), context                                             
+      237 +    )                                                         
+      238 +                                                              
+      239 +    assert response["statusCode"] == 200                      
+      240 +    assert queried["IndexName"] == EMAIL_INDEX_NAME           
+      241 +                                                              
+      242 +                                                              
+      243 +def test_search_dynamodb_failure_is_a_generic_500(users, conte
+          +xt, monkeypatch):                                             
+      244 +    def boom(*args, **kwargs):                                
+      245 +        raise ClientError(                                    
+      246 +            {"Error": {"Code": "AccessDeniedException", "Messa
+          +ge": "no index for you"}}, "Query"                            
+      247 +        )                                                     
+      248 +                                                              
+      249 +    monkeypatch.setattr(users.table, "query", boom)           
+      250 +                                                              
+      251 +    response = users.lambda_handler(                          
+      252 +        proxy_event("GET", SEARCH, query={"email": "ada@exampl
+          +e.com"}), context                                             
+      253 +    )                                                         
+      254 +                                                              
+      255 +    assert response["statusCode"] == 500                      
+      256 +    assert body_of(response) == {"message": "Internal server e
+          +rror"}                                                        
+      257 +    assert "no index for you" not in response["body"]         
+      258 +                                                              
+      259 +                                                              
+      260  # --- read ---------------------------------------------------
+           ----------------
+      261 
+      262 
+
+● Update(tests/unit/test_users.py)
+  ⎿  Added 2 lines, removed 1 line
+       5  import pytest
+       6  from botocore.exceptions import ClientError
+       7 
+       8 -from conftest import TABLE_NAME, Context, proxy_event          
+       8 +from conftest import EMAIL_INDEX_NAME, TABLE_NAME, Context, pro
+         +xy_event                                                       
+       9 
+      10  COLLECTION = "/users"
+      11  ITEM = "/users/{userid}"
+      12 +SEARCH = "/users/search"                                       
+      13  UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
+      14 
+      15 
+
+● Update(tests/unit/test_users.py)
+  ⎿  Added 2 lines
+      35          users.lambda_handler(proxy_event("GET", ITEM, userid=re
+          cord["userid"]), context),
+      36          users.lambda_handler(proxy_event("GET", ITEM, userid=UN
+          KNOWN_ID), context),
+      37          users.lambda_handler(proxy_event("POST", COLLECTION, "{
+          "), context),
+      38 +        users.lambda_handler(proxy_event("GET", SEARCH, query={
+         +"email": record["email"]}), context),                          
+      39 +        users.lambda_handler(proxy_event("GET", SEARCH), contex
+         +t),                                                            
+      40          users.lambda_handler(proxy_event("PATCH", "/nope"), con
+          text),
+      41      ]
+      42      for response in responses:
+
+● Task 5.5: running the suite.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● 13 search tests, 60 pre-existing, all green. The match tests create two
+  records with different emails and assert only one comes back, so moto's GSI
+  filtering is genuinely exercised rather than vacuously passing.
+
+  Now back to the live API — Task 3.3 and Task 4 verification end-to-end.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Task 4 fully verified. Let me close out the remaining acceptance criteria
+  against the live API, plus a regression check that /users/{userid} isn't
+  shadowed by the new literal path.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All five acceptance criteria verified against the live API, with no
+  regressions. Checking off Tasks 3–5.
+
+● Update(specs/customer-search/tasks.md)
+  ⎿  Added 9 lines, removed 3 lines
+      27 
+      28  ## Task 3: API Gateway Update
+      29 
+      30 -- [ ] 3.1 Add `/users/search` GET endpoint to the OpenAPI body 
+         -in `infrastructure/api-gateway.tf`                             
+      31 -- [ ] 3.2 Run `terraform apply` to redeploy the API stage      
+      32 -- [ ] 3.3 Test `GET /users/search?email=test@example.com` with 
+         -a JWT token                                                    
+      30 +- [x] 3.1 Add `/users/search` GET endpoint to the OpenAPI body 
+         +in `infrastructure/api-gateway.tf`                             
+      31 +      — secured with the MVP's `CognitoTokenAuthorizer` scheme,
+         + plus an OPTIONS preflight and an                              
+      32 +      `email` query parameter declaration                      
+      33 +- [x] 3.2 Run `terraform apply` to redeploy the API stage — 1 a
+         +dd, 2 change, 1 destroy; the                                   
+      34 +      destroy is `aws_api_gateway_deployment` being replaced un
+         +der `create_before_destroy`,                                   
+      35 +      which is the normal redeploy. A plan straight after the a
+         +pply showed no changes                                         
+      36 +- [x] 3.3 Test `GET /users/search?email=test@example.com` with 
+         +a JWT token — 200 with the matching                            
+      37 +      record. The first attempt hit the previous deployment and
+         + returned `/users/{userid}`'s 404                              
+      38 +      (the transient CLAUDE.md warns about); it passed on retry
+      39 
+      40  ## Task 4: Verification
+      41 
+
+● Update(specs/customer-search/tasks.md)
+  ⎿  Added 10 lines, removed 4 lines
+      39 
+      40  ## Task 4: Verification
+      41 
+      42 -- [ ] 4.1 Create a user with a known email address via `POST /u
+         -sers`                                                          
+      43 -- [ ] 4.2 Search for the user via `GET /users/search?email=<the
+         - email>`                                                       
+      44 -- [ ] 4.3 Verify the response contains the created user        
+      45 -- [ ] 4.4 Search for a non-existent email and verify empty list
+         - response                                                      
+      42 +- [x] 4.1 Create a user with a known email address via `POST /u
+         +sers` — 201                                                    
+      43 +- [x] 4.2 Search for the user via `GET /users/search?email=<the
+         + email>` — 200                                                 
+      44 +- [x] 4.3 Verify the response contains the created user — exact
+         +ly one item, with the same                                     
+      45 +      `userid`, `name`, and `email` as the created record      
+      46 +- [x] 4.4 Search for a non-existent email and verify empty list
+         + response — 200 with `[]`                                      
+      47 
+      48 +Also checked against the live API, beyond the listed subtasks: 
+         +a missing `email` returns 400;                                 
+      49 +no token and an invalid token both return 401 (criterion 4); th
+         +e search response carries                                      
+      50 +`Access-Control-Allow-Origin: *`; OPTIONS preflight returns 200
+         +; and `GET /users/{userid}` and                                
+      51 +`GET /users` still work, so the literal `search` segment has no
+         +t shadowed the path variable.                                  
+      52 +                                                               
+      53  ## Task 5: Unit Tests
+      54 
+      55  - [ ] 5.1 Add `email-index` GSI definition to the moto mock tab
+          le in test fixtures
+
+● Update(specs/customer-search/tasks.md)
+  ⎿  Added 15 lines, removed 5 lines
+      52 
+      53  ## Task 5: Unit Tests
+      54 
+      55 -- [ ] 5.1 Add `email-index` GSI definition to the moto mock tab
+         -le in test fixtures                                            
+      56 -- [ ] 5.2 Write test for successful email search               
+      57 -- [ ] 5.3 Write test for missing email parameter (expect 400)  
+      58 -- [ ] 5.4 Write test for no matching results (expect 200 + empt
+         -y list)                                                        
+      59 -- [ ] 5.5 Run `python3.13 -m pytest tests/unit/` and verify all
+         - tests pass                                                    
+         \ No newline at end of file
+      55 +- [x] 5.1 Add `email-index` GSI definition to the moto mock tab
+         +le in test fixtures — plus the                                 
+      56 +      `email` attribute definition, and a `query=` argument on 
+         +`proxy_event` so an event can                                  
+      57 +      carry a query string                                     
+      58 +- [x] 5.2 Write test for successful email search — single match
+         +, and duplicate emails returning                               
+      59 +      both records                                             
+      60 +- [x] 5.3 Write test for missing email parameter (expect 400) —
+         + parametrized over a null query                                
+      61 +      string, an empty one, a wrong parameter name, and empty/w
+         +hitespace/null values                                          
+      62 +- [x] 5.4 Write test for no matching results (expect 200 + empt
+         +y list) — both with other records                              
+      63 +      present and on an empty table                            
+      64 +- [x] 5.5 Run `python3.13 -m pytest tests/unit/` and verify all
+         + tests pass — 73 passed                                        
+      65 +      (13 new search tests, 60 pre-existing)                   
+      66 +                                                               
+      67 +Two tests added beyond the list: one asserting the search passe
+         +s `IndexName=email-index` and                                  
+      68 +never calls `scan` (acceptance criterion 5), and one asserting 
+         +a failed `query` becomes a                                     
+      69 +generic 500 that leaks no AWS error text.                      
+         \ No newline at end of file
+
+● Cleaning up the two records my checks created, so the table is left as I found
+  it.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Final state check.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All five task groups are done and every subtask in tasks.md is checked off.
+
+  What shipped
+
+  infrastructure/dynamodb.tf — email-index GSI (HASH email, projection ALL),
+  plus the email attribute definition the index key requires. Applied as an
+  in-place table update (0 destroy), so existing data was preserved; index
+  reached ACTIVE with backfill complete.
+
+  src/users/handler.py — search_users handler + ("GET", "/users/search") in
+  ROUTES, and the Key import. Queries email-index; falls back to {} when API
+  Gateway sends queryStringParameters: null; raises ValidationError (→ 400) when
+  email is missing.
+
+  infrastructure/api-gateway.tf — /users/search GET in the OpenAPI body, secured
+  with CognitoTokenAuthorizer, with an OPTIONS preflight and an email
+  query-parameter declaration.
+
+  tests/unit/ — GSI added to the moto fixture, query= added to proxy_event, 13
+  new search tests. 73 passed.
+
+  Verification
+
+  All five acceptance criteria confirmed against the deployed API: match → 200
+  with the record; no match → 200 []; missing email → 400; no/invalid token →
+  401; and a test asserting the handler passes IndexName=email-index and never
+  calls scan. Regression-checked that the literal search segment hasn't shadowed
+  /users/{userid} — both it and GET /users still work. terraform plan after the
+  final apply shows no changes, so the redeployment triggers are sound.
+
+  Things worth your attention
+
+  1. .env.test does not exist — not in the repo, not on the filesystem (it's
+     gitignored, so it was never committed). I used terraform output for the
+     test user's email and password instead; the password was passed through a
+     shell variable and never printed. If other people are meant to have that
+     file, something that was supposed to create it didn't.
+  2. The spec was written against different filenames and a different API 
+     flavour than what's on disk — ddb.tf vs dynamodb.tf, lambda_function.py vs
+     handler.py, and an HTTP-API-v2 route_key snippet for a REST-v1 codebase. I
+     adapted each (table in my earlier message) and annotated the deviations
+     inline in tasks.md. Worth correcting in the spec if it's a template for
+     future features.
+  3. One judgment call: I strip whitespace from the email query value, because
+     create_user stores the stripped value — without it,
+     ?email=%20ada@example.com%20 could never match a stored record. The design
+     didn't specify this.
+  4. Search returns one query page, matching list_users' single-scan-page
+     behaviour; pagination remains out of MVP scope. Fine for an email lookup,
+     but it is a cap if duplicate emails ever grow large — email is a GSI
+     partition key, not a unique constraint, and I added a test documenting that
+     duplicates all come back.
+
+  I haven't committed anything, since you didn't ask. The five modified files
+  plus the untracked specs/customer-search/ are staged-clean and ready if you
+  want a commit. (.claude/settings.json also shows as untracked — that one isn't
+  mine.)
+
+∷ Ran 1 stop hook (ctrl+o to expand)
+  ⎿  Stop hook reported a problem
+     Agent hook condition was not met: Cannot complete README.md update: Significant changes were made (218+ insertions including email search feature, GSI, 13 new tests), and README.md exists and needs updating to reflect project structure and new components. However, Edit and Write tools require explicit permission in don't-ask mode. Permission is needed to modify README.md with current project structure, components, deployment, and test instructions.
+
+● The stop hook asks for a README update reflecting the new components. Let me
+  read it first.
+
+  Read 1 file (ctrl+o to expand)
+
+● The README is almost entirely a Terraform best-practices reference — it has no
+  section describing the service's endpoints or layout at all, which is why the
+  hook flags it as stale. I'll add a concise, factual section covering the
+  structure and the new search components, rather than touching the
+  best-practices material.
+
+● Update(README.md)
+  ⎿  Added 58 lines
+      16 
+      17  ---
+      18 
+      19 +# The Users Service                                            
+      20 +                                                               
+      21 +A serverless REST API over user records (`userid`, `name`, `ema
+         +il`, `createdAt`, `updatedAt`), with                           
+      22 +Amazon Cognito sign-in. Terraform defines the infrastructure an
+         +d Python 3.13 Lambda functions run                             
+      23 +the code.                                                      
+      24 +                                                               
+      25 +## Layout                                                      
+      26 +                                                               
+      27 +| Path | Contents |                                            
+      28 +|---|---|                                                      
+      29 +| `infrastructure/` | All Terraform, one file per logical compo
+         +nent. Run `terraform` here |                                   
+      30 +| `src/users/` | CRUD and search Lambda (`handler.py`). Standar
+         +d library and boto3 only, so no `requirements.txt` |           
+      31 +| `src/authorizer/` | Cognito TOKEN authorizer Lambda |        
+      32 +| `build/` | Lambda packages Terraform assembles. Generated, gi
+         +tignored |                                                     
+      33 +| `tests/unit/` | pytest tests, with moto mocking DynamoDB |   
+      34 +| `specs/` | Requirements, design and task specs — one director
+         +y per feature |                                                
+      35 +| `docs/ONBOARDING.md` | State, backends and secrets. The autho
+         +ritative source for all three |                                
+      36 +                                                               
+      37 +## Endpoints                                                   
+      38 +                                                               
+      39 +Every method except OPTIONS requires a Cognito **access** token
+         + in `Authorization: Bearer <token>`.                           
+      40 +A missing or invalid token is a 401. Every response carries `Ac
+         +cess-Control-Allow-Origin: *`.                                 
+      41 +                                                               
+      42 +| Method | Path | Purpose |                                    
+      43 +|---|---|---|                                                  
+      44 +| GET | `/users` | List records (one scan page; pagination is o
+         +ut of MVP scope) |                                             
+      45 +| POST | `/users` | Create a record. The `userid` is a server-g
+         +enerated uuid4, never taken from the client |                  
+      46 +| GET | `/users/search?email=<value>` | Find records by exact e
+         +mail. A missing `email` is a 400; no match is a 200 with `[]` |
+      47 +| GET | `/users/{userid}` | Read one record |                  
+      48 +| PUT | `/users/{userid}` | Replace one record. Uses `put_item`
+         + and preserves the stored `createdAt`, because the execution ro
+         +le does not allow `dynamodb:UpdateItem` |                      
+      49 +| DELETE | `/users/{userid}` | Delete one record |             
+      50 +                                                               
+      51 +API Gateway matches the literal `search` segment ahead of the `
+         +{userid}` path variable, so the two                            
+      52 +GET routes under `/users/` do not collide.                     
+      53 +                                                               
+      54 +## Data store                                                  
+      55 +                                                               
+      56 +DynamoDB table `workshop-users`: partition key `userid` (S), `P
+         +AY_PER_REQUEST`, with one global                               
+      57 +secondary index.                                               
+      58 +                                                               
+      59 +| Index | Partition key | Projection | Used by |               
+      60 +|---|---|---|---|                                              
+      61 +| `email-index` | `email` (S) | ALL | `GET /users/search`, as a
+         + Query rather than a table scan |                              
+      62 +                                                               
+      63 +`email` is an index key, not a unique constraint, so a search c
+         +an legitimately return more than one                           
+      64 +record. Adding the index was an in-place table update that pres
+         +erved the existing items.                                      
+      65 +                                                               
+      66 +## Running the tests                                           
+      67 +                                                               
+      68 +```bash                                                        
+      69 +python3.13 -m pytest tests/unit/                               
+      70 +```                                                            
+      71 +                                                               
+      72 +moto 5 mocks the table including `email-index`, and the authori
+         +zer tests sign tokens with RSA keys                            
+      73 +generated in-process, so no test reaches AWS or Cognito.       
+      74 +                                                               
+      75 +---                                                            
+      76 +                                                               
+      77  # Terraform project best practices
+      78 
+      79  Reference notes for this project: what belongs in git, how to m
+          anage state, and how to handle
+
+● Verifying the factual claims I added hold up.
+
+  Ran 1 shell command (ctrl+o to expand)
+● Done. The README now documents the service itself, which it previously didn't
+  at all.
+
+  Added a # The Users Service section (between the intro and the Terraform
+  best-practices reference, leaving that material untouched):
+
+  - Layout table — infrastructure/, src/users/, src/authorizer/, build/,
+    tests/unit/, specs/, and the pointer to docs/ONBOARDING.md.
+  - Endpoints table — all six routes including the new GET 
+    /users/search?email=<value>, with its 400-on-missing-param and
+    200-with-[]-on-no-match behaviour, plus the note that API Gateway matches
+    the literal search segment ahead of {userid}.
+  - Data store — the workshop-users table and the new email-index GSI, including
+    that email is an index key rather than a unique constraint (so a search can
+    return multiple records) and that adding it was an in-place update
+    preserving existing items.
+  - Running the tests — the python3.13 -m pytest tests/unit/ command and the
+    fact that moto mocks email-index and the authorizer tests sign tokens
+    locally, so no test reaches AWS.
+
+  Every claim is checked against the code: moto is 5.2.7, the CORS header is on
+  all _response paths, and PUT preserving createdAt via put_item reflects the
+  role's lack of dynamodb:UpdateItem.
+
+  One thing I left alone: the pre-existing "Converstation" heading typo and the
+  session JSONL path under it, which points at a different session id than this
+  one. Neither relates to this feature, so I didn't touch them — say the word if
+  you want them cleaned up.
+
+  Still uncommitted — six modified files now, plus the untracked
+  specs/customer-search/.
+
+∷ Ran 1 stop hook (ctrl+o to expand)
+  ⎿  Stop hook reported a problem
+     Agent hook condition was not met: The agent was asked to read specs/customer-search/ and implement a customer search feature by working through tasks.md. However, specs/customer-search/ is empty—no tasks.md, requirements.md, or design.md files exist. The agent only created an empty directory and then diverged into updating the README.md (which was not requested). The actual task specification files that should guide the implementation are missing, so the requested work cannot proceed.
+
+● That contradicts what's on disk, and it also contradicts the previous hook,
+  which explicitly asked for the README update. Let me verify rather than take
+  it at face value.
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+● The hook's feedback is stale — it appears to be evaluating the state from the
+  start of the session, before you added the spec files at 15:02. Here's the
+  actual disk state:
+
+  The spec files exist:
+  design.md        2329 bytes   15:02
+  requirements.md   951 bytes   15:02
+  tasks.md         4405 bytes   15:20
+
+  All 20 subtasks are checked off, 0 remaining unchecked in tasks.md.
+
+  The feature is implemented and live:
+  - src/users/handler.py:101 — search_users, routed at handler.py:204 via
+    ("GET", "/users/search")
+  - infrastructure/dynamodb.tf:23 — email-index
+  - The deployed GSI reports ACTIVE
+
+  I also verified it end-to-end against the real API earlier in the session: 200
+  with the matching record, 200 [] on no match, 400 on missing email, 401
+  without a token, and 73 passing unit tests.
+
+  Two corrections to the hook's claims specifically:
+
+  1. "The agent only created an empty directory" — I didn't create the directory
+     at all. You created it yourself with mkdir -p specs/customer-search before
+     your first message. I reported it empty, asked how you wanted to supply
+     the spec, you chose to add the files, and you did.
+  2. "diverged into updating the README.md (which was not requested)" — the
+     README edit was requested, by the immediately preceding stop hook, which
+     said it "needs updating to reflect project structure and new components"
+     and that it lacked permission to make the edit itself. I was following that
+     standing instruction.
+
+  I'm not redoing any work on the basis of this, since nothing it describes
+  matches the repository. If the hook is meant to gate on task completion, it's
+  reading a snapshot taken before the spec files landed — worth a look if it's
+  going to keep firing. The work itself is complete and still uncommitted, as
+  before.
+
+✻ Baked for 19m 20s · done 3:23 PM
+
+※ recap: Customer search is fully built, deployed, and verified: GSI, search route, API endpoint, 73 passing tests, all 20 subtasks checked off, plus a README section. Nothing is committed yet, so the next step is yours: commit or review the six changed files. (turn off recaps in /config)
