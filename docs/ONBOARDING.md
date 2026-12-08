@@ -85,12 +85,21 @@ Stop at step 4 and read the plan. **If it proposes creating resources that you k
 exist, you do not have the state.** That is the expected result on a fresh clone while the project
 is still on local state, and it means the team needs section 5, not an apply.
 
-Python tooling on this project, for reference: always `python3.13`, never plain `python3`.
+Python tooling on this project, for reference: always `python3.13`, never plain `python3` (which is
+the operating system's own, older interpreter). No virtual environment — install with `--user`.
+
+There is no dev requirements file; install the test dependencies directly. `moto` must be version 5
+or later, because the tests use `mock_aws` rather than the removed per-service decorators:
 
 ```bash
-python3.13 -m pip install --user -r requirements-dev.txt   # if present
-python3.13 -m pytest tests/unit
+python3.13 -m pip install --user pytest 'moto>=5' boto3 'PyJWT[crypto]>=2.9,<3'
+python3.13 -m pytest tests/unit      # run from the repo root; 60 tests
 ```
+
+The authorizer's own runtime dependency is `src/authorizer/requirements.txt`
+(`PyJWT[crypto]>=2.9,<3`), which Terraform installs into `build/authorizer` at package time. The
+users function has no `requirements.txt`: it uses only the standard library and boto3, which the
+Lambda runtime already provides.
 
 ---
 

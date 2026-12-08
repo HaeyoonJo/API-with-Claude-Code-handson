@@ -35,16 +35,46 @@ apply specifically to agents.
   state, find no configuration, and plan to destroy every resource in it. Run `git status` and
   `terraform validate` after switching branches.
 
+## Conventions that cause failures if missed
+
+`CLAUDE.md` is the full list; these are the ones that produce an `AccessDenied` or a broken deploy:
+
+- **Every resource name starts with `workshop`** (Terraform variable `workshop_stack_base_name`).
+  The account's policy only permits resources carrying that prefix — tables, queues, buckets,
+  log groups, state buckets, everything.
+- **Every resource is tagged** `Name`, `Environment = "Workshop"`, `Project = "Serverless with AI"`,
+  and the tags must go out *with the create call* — `default_tags` on the provider is how this
+  project does it. The account refuses creates without them.
+- An `AccessDenied` on a create almost always means a missing prefix or tag. Fix the name or the
+  tags; do not look for a way around the policy.
+- **Lambda runtime is `python3.13` on `arm64`** — this workstation is Graviton, so locally
+  installed packages are arm64 builds.
+- **The users function never calls `update_item`.** Its role allows only `get_item`, `put_item`,
+  `delete_item`, `scan`, and `query` on an index.
+- **No `prevent_destroy` or deletion protection** anywhere: the whole stack is removed with
+  `terraform destroy` at the end.
+
 ## Commands
 
-```bash
-cd infrastructure && terraform init
-cd infrastructure && terraform plan -out=tfplan
-cd infrastructure && terraform apply tfplan
+Run `terraform` from `infrastructure/`, and `pytest` from the repo root.
 
-python3.13 -m pytest tests/unit
+```bash
+cd infrastructure
+terraform init
 terraform fmt -recursive && terraform validate
+terraform plan -out=tfplan      # summarise add/change/destroy, then ask
+terraform apply tfplan
 ```
+
+```bash
+# Test dependencies (no venv, no dev requirements file; moto must be 5+ for mock_aws)
+python3.13 -m pip install --user pytest 'moto>=5' boto3 'PyJWT[crypto]>=2.9,<3'
+python3.13 -m pytest tests/unit      # 60 tests
+```
+
+After any change to the API's authorization or paths, a request can hit the previous deployment for
+a few seconds and return `403`, or `404` from a route that no longer matches. If a check fails
+immediately after a deploy, wait 30 seconds and retry before concluding anything.
 
 ## Layout
 
