@@ -34,28 +34,54 @@ conclusion — a request can still reach the previous deployment.
 
 ## Task 2: Business Logic (CRUD Lambda)
 
-- [ ] Write `src/users/handler.py`: module-level logger and table resource from
-      `USERS_TABLE_NAME`, dispatch on `(httpMethod, resource)` for the five routes, uuid4
-      `userid`, ISO 8601 UTC `createdAt`/`updatedAt`, and only `get_item`, `put_item`,
-      `delete_item`, `scan` — never `update_item`. No `requirements.txt` for this function.
-- [ ] Add the response and validation helpers: JSON responses carrying
-      `Access-Control-Allow-Origin: *`; `400` for malformed JSON or a blank/missing/non-string
-      `name` or `email`; `404` for an unknown `userid` on GET, PUT, and DELETE; `200 {}` on a
-      successful DELETE; `201` on create; `logger.exception` plus a generic `500` on any
-      DynamoDB error.
-- [ ] Emit exactly one INFO log line per request with fields in `extra={...}`
-      (`http_method`, `resource`, `userid`, `status_code`, `request_id`) and never log the event
-      or the `Authorization` header.
-- [ ] Write `infrastructure/lambda-users.tf`: log group `/aws/lambda/workshop-users` with
-      30-day retention, `archive_file` packaging of `src/users/` into `build/`, and the function
-      on `python3.13`/`arm64` with the users role data source, `USERS_TABLE_NAME`,
-      `tracing_config { mode = "Active" }`, and `logging_config` JSON/INFO/WARN.
-- [ ] Run `terraform plan -out=tfplan`, summarize the adds, changes, and destroys, then
-      `terraform apply tfplan`.
-- [ ] Verify against the deployed function: `aws lambda invoke` with a synthetic proxy event for
-      `POST /users` returns `201` and a uuid4 `userid`; a second invoke for `GET /users` returns
-      that record; `aws dynamodb get-item` shows the stored item; `aws logs tail` shows one JSON
-      line per invoke with no event dump.
+Each of the first five subtasks is checked on the workstation by invoking `lambda_handler`
+directly against the table Task 1 deployed, with
+`USERS_TABLE_NAME=workshop-users python3.13 -c '...'` from the project root. These are
+throwaway one-liners, not tests — pytest still arrives in Task 6.
+
+- [ ] **Skeleton and response contract.** Write `src/users/handler.py` with
+      `logger = logging.getLogger()` at INFO, `TABLE_NAME = os.environ["USERS_TABLE_NAME"]`, the
+      module-level `boto3.resource("dynamodb").Table(...)`, a `_response(status, body)` helper
+      that JSON-encodes the body and sets `Content-Type: application/json` plus
+      `Access-Control-Allow-Origin: *`, and a `lambda_handler` that dispatches on
+      `(httpMethod, resource)` with a catch-all returning `404`. Stub the five route functions.
+      *Verify:* invoke with `{"httpMethod": "PATCH", "resource": "/nope"}` and confirm `404`,
+      the CORS header, and a JSON body.
+- [ ] **Body parsing and validation.** Add `_parse_body` (raising a validation error for a
+      missing or malformed body) and `_validate` (returning `(name, email)`, rejecting missing,
+      non-string, empty, and whitespace-only values, and dropping unknown attributes), and map a
+      validation error to `400`. *Verify:* invoke with no body, with `"{"`, with
+      `{"name": "  "}`, with `{"name": 1, "email": "a@b.c"}`, and with
+      `{"name": "A", "email": "a@b.c", "admin": true}` — the first four give `400`, the last
+      parses and drops `admin`.
+- [ ] **Create and list.** Implement `create_user` (uuid4 `userid`, `createdAt` and `updatedAt`
+      both from one `datetime.now(timezone.utc).isoformat()` call, `put_item`, `201` with the
+      record) and `list_users` (`scan`, `200` with an array). *Verify:* invoke create, then
+      `aws dynamodb get-item --table-name workshop-users --key '{"userid":{"S":"<id>"}}'` shows
+      the stored item with matching timestamps; invoke list and confirm the record appears.
+- [ ] **Read, update, and delete.** Implement `get_user`, `update_user` (`get_item`, reuse the
+      stored `createdAt`, new `updatedAt`, full `put_item` — never `update_item`), and
+      `delete_user` (`get_item` to confirm, then `delete_item`, `200` with `{}`), each returning
+      `404` for an unknown `userid`. *Verify:* on the record from the previous subtask, invoke
+      get → `200`; update → `200` with a changed `updatedAt` and an unchanged `createdAt`;
+      delete → `200 {}`; get again → `404`; and get on a random uuid → `404`.
+- [ ] **Error handling and the single log line.** Wrap the DynamoDB calls so a
+      `botocore.exceptions.ClientError` is logged with `logger.exception` and returned as a
+      generic `500` carrying no AWS error text, table name, or stack trace, and emit exactly one
+      INFO line per request with `http_method`, `resource`, `userid`, `status_code`, and
+      `request_id` in `extra={...}`. *Verify:* invoke with `USERS_TABLE_NAME=workshop-no-such-table`
+      and confirm a generic `500`, one `logger.exception` traceback on stderr, and one INFO line
+      per invoke with no event dump and no `Authorization` value anywhere in the output.
+- [ ] **Deploy and verify the real function.** Write `infrastructure/lambda-users.tf`: log group
+      `/aws/lambda/workshop-users` with 30-day retention, `archive_file` packaging of
+      `src/users/` into `build/`, and the function on `python3.13`/`arm64` with the users role
+      data source, `USERS_TABLE_NAME`, `tracing_config { mode = "Active" }`, and
+      `logging_config` JSON/INFO/WARN. Run `terraform plan -out=tfplan`, summarize the adds,
+      changes, and destroys, then `terraform apply tfplan`. *Verify:* `aws lambda invoke` with a
+      synthetic proxy event for `POST /users` returns `201` and a uuid4 `userid`; a second
+      invoke for `GET /users` returns that record; `aws dynamodb get-item` shows the stored
+      item; `aws logs tail /aws/lambda/workshop-users` shows one JSON line per invoke with no
+      event dump.
 
 ## Task 3: API Gateway
 
