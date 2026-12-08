@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "timeline",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workshop/.archify/timeline-project-history-20261208-192306/candidate.json",
+    "sha256": "5c6a3f009aba6230fd0ce0e429fd71fe152c6942871f43d11791d29b0e0dd549",
+    "bytes": 10354
+  },
+  "artifact": {
+    "path": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.html",
+    "sha256": "ec72f0555dbb5e794b26d1202cd81c371ee6c29459c32b2561bb661e5735dcf2",
+    "bytes": 978764
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.finalize.json",
+    "summaryReceipt": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1050,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How Claude and Codex are governed in this repository",
+    "locale": "en",
+    "output": ".archify/architecture-agent-instructions-20261208-192123/agent-instructions.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "202c64b51336e423304250690e135eb6f013e2d1"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "codex",
+      "type": "external",
+      "label": "Codex",
+      "sublabel": "or any AGENTS.md agent",
+      "tag": "entry: AGENTS.md",
+      "explanation": "Reads AGENTS.md by convention. Nothing in this repository tells it about the Claude-specific hook or skill, so it operates with the instruction layer alone."
+    },
+    {
+      "id": "claude",
+      "type": "external",
+      "label": "Claude Code",
+      "sublabel": "CLI in this workspace",
+      "tag": "entry: CLAUDE.md",
+      "explanation": "Reads CLAUDE.md, and additionally runs whatever .claude/ defines: the Stop hook and the test skill."
+    },
+    {
+      "id": "agents_md",
+      "type": "database",
+      "label": "AGENTS.md",
+      "sublabel": "85 lines · condensed",
+      "tag": "points outward",
+      "explanation": "A short entry document: non-negotiables, the conventions that cause an AccessDenied or a broken deploy, the commands, and a layout list. It explicitly defers to CLAUDE.md for the full convention list and to docs/ONBOARDING.md for state and secrets.",
+      "sources": [
+        { "path": "AGENTS.md", "line": 6, "end_line": 16, "label": "Read these first" },
+        { "path": "AGENTS.md", "line": 18, "end_line": 36, "label": "Non-negotiables" }
+      ]
+    },
+    {
+      "id": "claude_md",
+      "type": "database",
+      "label": "CLAUDE.md",
+      "sublabel": "the full convention list",
+      "tag": "workstation + account",
+      "explanation": "Covers the workstation and AWS account limits, the pre-created IAM roles, naming and tagging, logging, API Gateway and authorizer conventions, and the test setup. AGENTS.md names it as the full list.",
+      "sources": [
+        { "path": "CLAUDE.md", "line": 1, "end_line": 40, "label": "workstation + account" }
+      ]
+    },
+    {
+      "id": "onboarding",
+      "type": "security",
+      "label": "docs/ONBOARDING.md",
+      "sublabel": "state · backends · secrets",
+      "tag": "authoritative",
+      "explanation": "Both entry documents name this as the authoritative source for state, backends and secrets, and section 11 holds the rules that apply specifically to agents. This shared deference is what keeps the two agents aligned on the highest-risk topic.",
+      "sources": [
+        { "path": "AGENTS.md", "line": 14, "end_line": 16, "label": "named authoritative" }
+      ]
+    },
+    {
+      "id": "specs",
+      "type": "database",
+      "label": "specs/",
+      "sublabel": "requirements · design · tasks",
+      "tag": "2 features",
+      "explanation": "One directory per feature: users-service and customer-search. The test skill resolves a disputed test against these, which makes them the tie-breaker for behaviour.",
+      "sources": [
+        { "path": "specs/customer-search/tasks.md", "line": 1, "label": "customer-search tasks" }
+      ]
+    },
+    {
+      "id": "hook",
+      "type": "cloud",
+      "label": "Stop hook",
+      "sublabel": ".claude/settings.json",
+      "tag": "Claude only",
+      "explanation": "An agent-type hook that fires at the end of a conversation, inspects the repository with read-only git commands, and updates README.md when it no longer matches. Mutating and remote git commands are forbidden.",
+      "sources": [
+        { "path": ".claude/settings.json", "line": 1, "end_line": 13, "label": "Stop hook" }
+      ]
+    },
+    {
+      "id": "skill",
+      "type": "backend",
+      "label": "test skill",
+      "sublabel": ".claude/skills/test",
+      "tag": "Claude only",
+      "explanation": "Runs pytest and fixes failures, but must stop and explain before changing a test, because each test encodes an acceptance criterion from specs/.",
+      "sources": [
+        { "path": ".claude/skills/test/SKILL.md", "line": 1, "end_line": 8, "label": "test skill" }
+      ]
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Working tree",
+      "sublabel": "infrastructure/ · src/ · tests/",
+      "explanation": "What both agents actually change. The hook reads it to decide whether README.md is stale."
+    }
+  ],
+  "connections": [
+    { "id": "codex-agents", "from": "codex", "to": "agents_md", "label": "reads first", "variant": "emphasis" },
+    { "id": "claude-claudemd", "from": "claude", "to": "claude_md", "label": "reads first", "variant": "emphasis" },
+    { "id": "agents-claudemd", "from": "agents_md", "to": "claude_md", "label": "full list is here" },
+    { "id": "agents-onboarding", "from": "agents_md", "to": "onboarding", "label": "authoritative", "variant": "security" },
+    { "id": "claudemd-onboarding", "from": "claude_md", "to": "onboarding", "label": "authoritative", "variant": "security" },
+    { "id": "claude-hook", "from": "claude", "to": "hook", "label": "fires on Stop" },
+    { "id": "hook-repo", "from": "hook", "to": "repo", "label": "read-only git, then edits README", "variant": "dashed" },
+    { "id": "claude-skill", "from": "claude", "to": "skill", "label": "runs the suite" },
+    { "id": "skill-specs", "from": "skill", "to": "specs", "label": "resolves a disputed test", "variant": "dashed" },
+    { "id": "claude-repo", "from": "claude", "to": "repo", "label": "edits", "variant": "emphasis" },
+    { "id": "codex-repo", "from": "codex", "to": "repo", "label": "edits", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "The design that works",
+      "items": [
+        "Two entry points, one authority: both defer to docs/ONBOARDING.md for state and secrets",
+        "AGENTS.md stays short and names CLAUDE.md as the full convention list, instead of copying it",
+        "A duplicated rule is a rule that will diverge; a pointer cannot",
+        "specs/ is the tie-breaker for behaviour, which is why the test skill must consult it"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Where the two actually disagree",
+      "items": [
+        "AGENTS.md says 'Ask before applying'; CLAUDE.md requires plan, summarize, apply and never says to ask",
+        "So at the same gate Codex is told to stop for a human and Claude is not",
+        "AGENTS.md comments '# 60 tests'; the suite collects 73, from 48 test functions",
+        "AGENTS.md's Layout lists only specs/users-service, omitting specs/customer-search"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "What Codex cannot see",
+      "items": [
+        "The Stop hook and the test skill live under .claude/ and are Claude-only",
+        "So README maintenance happens only after a Claude session, not a Codex one",
+        "Nothing under .claude/ is mentioned in AGENTS.md, so Codex has no way to know it exists",
+        "The asymmetry is fine as long as neither agent's work depends on the other's automation"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Keeping it honest over time",
+      "items": [
+        "Counts and file inventories are what rot first: both stale items here are of that kind",
+        "Prefer a command over a number, and a pointer over a copied list",
+        "docs/ONBOARDING.md section 11 is the only place agent-specific rules should live",
+        "Checking that both entry documents still agree is a cheap, repeatable review step"
+      ]
+    }
+  ]
+}

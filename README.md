@@ -97,6 +97,33 @@ Two things this diagram deliberately does not claim: there is no identified prod
 (only a Cognito test user exists), and `GET /users` and `GET /users/search` each return a single
 page, because pagination is undefined.
 
+## Diagrams
+
+Seven generated Archify artifacts under `.archify/`, each a standalone interactive HTML page with
+light and dark themes. Every component carries an explanation, and the code-backed ones cite the
+file and line their claims come from.
+
+| Diagram | What it answers |
+|---|---|
+| [Architecture](.archify/architecture-users-service-20261208-182803/users-service.html) | The nine components and the primary request path |
+| [Sequence — `GET /users/search`](.archify/sequence-search-request-20261208-191304/search-request.html) | One authorized request, sign-in through to the CORS header |
+| [ERD — `workshop-users`](.archify/erd-users-table-20261208-191547/users-table.html) | Item shape, and why `email` is a key but not a constraint |
+| [Workflow — deploy](.archify/workflow-deploy-20261208-191741/deploy.html) | `plan` → review → `apply`, and why the two functions package differently |
+| [Tree — spec traceability](.archify/tree-spec-traceability-20261208-191910/spec-traceability.html) | Which requirement is backed by which code and which tests — and where that chain stops |
+| [Architecture — agent instructions](.archify/architecture-agent-instructions-20261208-192123/agent-instructions.html) | How `CLAUDE.md`, `AGENTS.md` and `.claude/` govern Claude and Codex, and where they disagree |
+| [Timeline — project history](.archify/timeline-project-history-20261208-192306/project-history.html) | How the spec-driven loop actually played out across 23 commits |
+
+There is also a [Code Analysis workbench](.archify/code-analysis/analysis/repo.analysis.html) for
+coupling and complexity. It reports zero findings, but it analyzed only the two handler modules —
+tests and generated code are excluded by role — so read that as "nothing to measure" rather than
+"nothing to improve".
+
+**Two caveats on all of the above.** They are HTML, and GitHub does not render HTML in its web
+view, so open them from a local clone. And this workstation has no browser, so Archify's
+`browser-check` gate was skipped on every one: `validate`, `deliver` and `check` passed, but none
+has been visually reviewed or verified at a real viewport. Installing Chrome or Chromium and
+re-running `finalize` would close both gaps and allow SVG exports that render inline here.
+
 ## Layout
 
 | Path | Contents |
@@ -107,7 +134,7 @@ page, because pagination is undefined.
 | `build/` | Lambda packages Terraform assembles. Generated, gitignored |
 | `tests/unit/` | pytest tests, with moto mocking DynamoDB |
 | `specs/` | Requirements, design and task specs — one directory per feature |
-| `.archify/` | Generated architecture diagram (standalone HTML) and its validation receipts. Committed |
+| `.archify/` | Generated diagrams (standalone HTML), the candidate JSON each was built from, and validation receipts. Committed |
 | `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
 
 ## Endpoints

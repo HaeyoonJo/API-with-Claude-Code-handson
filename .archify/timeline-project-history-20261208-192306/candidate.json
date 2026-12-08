@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "diagram_type": "timeline",
+  "meta": {
+    "title": "One day of spec-driven development, as the commits actually fell",
+    "locale": "en",
+    "output": ".archify/timeline-project-history-20261208-192306/project-history.html",
+    "quality_profile": "showcase",
+    "evidence": "observed",
+    "timezone": "UTC",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "e02cd0dac1c73b2cb996a05950751e097c22accf"
+    }
+  },
+  "lanes": [
+    {
+      "id": "spec",
+      "label": "Specify"
+    },
+    {
+      "id": "impl",
+      "label": "Implement"
+    },
+    {
+      "id": "gov",
+      "label": "Docs & governance"
+    },
+    {
+      "id": "agent",
+      "label": "Agent tooling"
+    },
+    {
+      "id": "record",
+      "label": "Session records"
+    },
+    {
+      "id": "review",
+      "label": "Review & merge"
+    },
+    {
+      "id": "setup",
+      "label": "Setup"
+    }
+  ],
+  "events": [
+    {
+      "id": "c84da25f",
+      "at": "2026-12-08T11:01:48Z",
+      "title": "first commit",
+      "lane": "setup",
+      "kind": "default",
+      "detail": "Empty repository. Nothing about the service exists yet."
+    },
+    {
+      "id": "c946021e",
+      "at": "2026-12-08T11:03:10Z",
+      "title": "commit CLAUDE.md",
+      "lane": "gov",
+      "kind": "change",
+      "detail": "CLAUDE.md lands first: the workstation and account limits are written before any code."
+    },
+    {
+      "id": "c7c72617",
+      "at": "2026-12-08T11:19:25Z",
+      "title": "Approach 2: Use Claude Code plan mode",
+      "lane": "spec",
+      "kind": "action",
+      "detail": "Plan mode used to draft the approach rather than coding straight away."
+    },
+    {
+      "id": "c2fca697",
+      "at": "2026-12-08T11:26:43Z",
+      "title": "Approach 2: Use Claude Code plan mode",
+      "lane": "spec",
+      "kind": "action",
+      "detail": "Second pass on the same approach; the plan is iterated, not the code."
+    },
+    {
+      "id": "ccb7cda8",
+      "at": "2026-12-08T11:28:10Z",
+      "title": "add claude conversation.txt",
+      "lane": "record",
+      "kind": "default",
+      "detail": "Session transcript committed as a build record."
+    },
+    {
+      "id": "c02ccc0f",
+      "at": "2026-12-08T11:29:53Z",
+      "title": "update claude-conversation.txt - write specifications",
+      "lane": "spec",
+      "kind": "change",
+      "detail": "Specifications written: specs/users-service requirements, design and tasks.",
+      "sources": [
+        {
+          "path": "specs/users-service/requirements.md",
+          "line": 1,
+          "label": "requirements"
+        }
+      ]
+    },
+    {
+      "id": "c9e09a31",
+      "at": "2026-12-08T11:31:34Z",
+      "title": "update README.md",
+      "lane": "gov",
+      "kind": "default",
+      "detail": "README updated alongside the spec work."
+    },
+    {
+      "id": "cb2d6926",
+      "at": "2026-12-08T11:34:21Z",
+      "title": "2 - Implement with Claude Code",
+      "lane": "impl",
+      "kind": "action",
+      "detail": "Implementation begins, driven from the committed specs."
+    },
+    {
+      "id": "c5e283b0",
+      "at": "2026-12-08T12:20:11Z",
+      "title": "Implement the serverless Users Service from the specs",
+      "lane": "impl",
+      "kind": "change",
+      "detail": "The whole service in one commit: Terraform, both Lambdas, and the test suite.",
+      "sources": [
+        {
+          "path": "src/users/handler.py",
+          "line": 199,
+          "end_line": 208,
+          "label": "ROUTES"
+        }
+      ]
+    },
+    {
+      "id": "cedb37e8",
+      "at": "2026-12-08T12:51:21Z",
+      "title": "Add Terraform best practice to README file",
+      "lane": "gov",
+      "kind": "default",
+      "detail": "Terraform best practices added to the README."
+    },
+    {
+      "id": "c9793402",
+      "at": "2026-12-08T13:04:06Z",
+      "title": "Add team onboarding guide for Terraform state and secrets",
+      "lane": "gov",
+      "kind": "change",
+      "detail": "docs/ONBOARDING.md created: state, backends and secrets get one authority.",
+      "sources": [
+        {
+          "path": "docs/ONBOARDING.md",
+          "line": 1,
+          "label": "onboarding guide"
+        }
+      ]
+    },
+    {
+      "id": "c2534955",
+      "at": "2026-12-08T13:06:19Z",
+      "title": "Correct test setup docs in AGENTS.md and onboarding guide",
+      "lane": "gov",
+      "kind": "recovery",
+      "detail": "Test setup corrected in AGENTS.md and onboarding: the first drift is fixed by hand.",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 69,
+          "end_line": 73,
+          "label": "test setup"
+        }
+      ]
+    },
+    {
+      "id": "c082cdca",
+      "at": "2026-12-08T13:23:26+01:00",
+      "title": "Merge pull request #1 from HaeyoonJo/feature/users-service-implementa…",
+      "lane": "review",
+      "kind": "default",
+      "detail": "Pull request #1 merged: the service reaches main."
+    },
+    {
+      "id": "ce7dee66",
+      "at": "2026-12-08T14:13:36Z",
+      "title": "move claude sessions backup",
+      "lane": "record",
+      "kind": "default",
+      "detail": "Session transcripts moved into claude_sessions_backup/."
+    },
+    {
+      "id": "c91c5fcf",
+      "at": "2026-12-08T14:56:09Z",
+      "title": "Add test-runner skill, archive session transcripts, ignore test artif…",
+      "lane": "agent",
+      "kind": "change",
+      "detail": "Agent tooling arrives: the test skill, archived transcripts, ignored test artifacts.",
+      "sources": [
+        {
+          "path": ".claude/skills/test/SKILL.md",
+          "line": 1,
+          "end_line": 8,
+          "label": "test skill"
+        }
+      ]
+    },
+    {
+      "id": "ca64d571",
+      "at": "2026-12-08T18:04:27Z",
+      "title": "Feature: Customer Search",
+      "lane": "spec",
+      "kind": "change",
+      "detail": "Customer search specified before being built: requirements, design, tasks.",
+      "sources": [
+        {
+          "path": "specs/customer-search/tasks.md",
+          "line": 1,
+          "label": "search tasks"
+        }
+      ]
+    },
+    {
+      "id": "c3deb062",
+      "at": "2026-12-08T18:10:53Z",
+      "title": "Implement customer search by email",
+      "lane": "impl",
+      "kind": "change",
+      "detail": "Search implemented: email-index GSI, search_users, and the API route.",
+      "sources": [
+        {
+          "path": "infrastructure/dynamodb.tf",
+          "line": 19,
+          "end_line": 26,
+          "label": "email-index"
+        }
+      ]
+    },
+    {
+      "id": "c160c007",
+      "at": "2026-12-08T18:11:08Z",
+      "title": "Add Stop hook that keeps README.md current",
+      "lane": "agent",
+      "kind": "change",
+      "detail": "Stop hook added to keep README.md current automatically."
+    },
+    {
+      "id": "c99eb057",
+      "at": "2026-12-08T18:30:45Z",
+      "title": "Use the generated Archify diagram as the README architecture",
+      "lane": "gov",
+      "kind": "recovery",
+      "detail": "The hand-written Mermaid stand-in is replaced by the generated Archify diagram."
+    },
+    {
+      "id": "c9e515e8",
+      "at": "2026-12-08T18:33:34Z",
+      "title": "Archive hook-configured.txt with the other session transcripts",
+      "lane": "record",
+      "kind": "default",
+      "detail": "hook-configured.txt archived with the other transcripts."
+    },
+    {
+      "id": "c202c64b",
+      "at": "2026-12-08T18:54:45Z",
+      "title": "Anchor the README Stop hook to git evidence, not the conversation",
+      "lane": "agent",
+      "kind": "recovery",
+      "detail": "The Stop hook is re-anchored to git evidence after it misjudged a conversation.",
+      "sources": [
+        {
+          "path": ".claude/settings.json",
+          "line": 1,
+          "end_line": 13,
+          "label": "Stop hook"
+        }
+      ]
+    },
+    {
+      "id": "ce02cd0d",
+      "at": "2026-12-08T19:17:04Z",
+      "title": "Document the identifiers in the committed session transcripts",
+      "lane": "gov",
+      "kind": "default",
+      "detail": "The committed transcripts' identifiers documented as credential-free example data."
+    },
+    {
+      "id": "c2e32f89",
+      "at": "2026-12-08T19:46:10+01:00",
+      "title": "Merge pull request #2 from HaeyoonJo/chore/test-skill-and-gitignore",
+      "lane": "review",
+      "kind": "default",
+      "detail": "Pull request #2 merged."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "The loop held",
+      "items": [
+        "Both features were specified before they were implemented: 02ccc0f then b2d6926, and a64d571 then 3deb062",
+        "CLAUDE.md was the second commit of the project, before any service code existed",
+        "Plan mode produced two spec passes (7c72617, 2fca697) with no implementation in between",
+        "Every merge to main went through a pull request rather than a direct push"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Where it needed correcting",
+      "items": [
+        "2534955 fixes test-setup drift in AGENTS.md: the first documentation rot, within two hours",
+        "99eb057 replaces a hand-written diagram that had been substituted for the generated one",
+        "202c64b re-anchors the Stop hook after it judged a conversation instead of the repository",
+        "Three of 23 commits are corrections to governance, not to the service itself"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Shape of the day",
+      "items": [
+        "Implementation is two commits; specification, docs and agent tooling are the rest",
+        "5e283b0 lands the entire service at 12:20 in a single commit",
+        "A four-hour gap follows the first merge before customer search begins at 18:04",
+        "The last 90 minutes are entirely governance: hooks, diagrams and transcript provenance"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Reading this honestly",
+      "items": [
+        "Commit timestamps are author dates in UTC, except two merges recorded at +01:00",
+        "A commit records when work was saved, not how long it took",
+        "Transcript commits are records of sessions, not changes to the service",
+        "The branch, not main, is the real sequence: merges reorder what main appears to show"
+      ]
+    }
+  ]
+}

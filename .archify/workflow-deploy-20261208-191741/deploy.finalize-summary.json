@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workshop/.archify/workflow-deploy-20261208-191741/candidate.json",
+    "sha256": "2ffd74bff664700dcaac65fb1ff984660a00d7e2f2431e23ef6c91e8b48d28e0",
+    "bytes": 7276
+  },
+  "artifact": {
+    "path": "/workshop/.archify/workflow-deploy-20261208-191741/deploy.html",
+    "sha256": "1f6a18d6e6749cc6e26e4d142d2a4a368ae987fb981282622850b6422caf322d",
+    "bytes": 949474
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/workshop/.archify/workflow-deploy-20261208-191741/deploy.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workshop/.archify/workflow-deploy-20261208-191741/deploy.finalize.json",
+    "summaryReceipt": "/workshop/.archify/workflow-deploy-20261208-191741/deploy.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/workflow-deploy-20261208-191741/deploy.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1125,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

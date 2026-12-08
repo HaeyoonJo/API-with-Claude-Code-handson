@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e861b318-5a6e-4bc4-a4cc-3ed23ffc3aca",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/workshop/.archify/erd-users-table-20261208-191547/candidate.json",
+  "output": "/workshop/.archify/erd-users-table-20261208-191547/users-table.html",
+  "specification": {
+    "sha256": "a4f2df713416c80d1e0c7e3446538d60819d2c3d1ac863aa68ff6ecb13d0e2f5",
+    "bytes": 4178
+  },
+  "artifact": {
+    "sha256": "e92307909dd06b70adecce7171c93930cb3769138cbbadb1231f3b1b262c321c",
+    "bytes": 937420
+  }
+}

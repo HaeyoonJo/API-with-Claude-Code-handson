@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Spec to code to test — what each requirement is backed by",
+    "locale": "en",
+    "output": ".archify/tree-spec-traceability-20261208-191910/spec-traceability.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "202c64b51336e423304250690e135eb6f013e2d1"
+    }
+  },
+  "layout": {
+    "direction": "right"
+  },
+  "nodes": [
+    {
+      "id": "service",
+      "label": "Users Service",
+      "sublabel": "2 feature specs · 73 tests collected"
+    },
+    {
+      "id": "spec_us",
+      "parent": "service",
+      "label": "specs/users-service",
+      "sublabel": "4 requirements",
+      "sources": [
+        {
+          "path": "specs/users-service/requirements.md",
+          "line": 1,
+          "label": "requirements"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "parent": "spec_us",
+      "label": "R1 — Create and list",
+      "sublabel": "POST /users · GET /users"
+    },
+    {
+      "id": "r1_code",
+      "parent": "r1",
+      "label": "create_user, list_users",
+      "sublabel": "uuid4 + matching timestamps",
+      "sources": [
+        {
+          "path": "src/users/handler.py",
+          "line": 95,
+          "end_line": 139,
+          "label": "handlers"
+        }
+      ]
+    },
+    {
+      "id": "r1_tests",
+      "parent": "r1",
+      "label": "8 tests",
+      "sublabel": "unknown attrs dropped, whitespace stripped",
+      "sources": [
+        {
+          "path": "tests/unit/test_users.py",
+          "line": 51,
+          "end_line": 143,
+          "label": "create + list"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "parent": "spec_us",
+      "label": "R2 — Read, update, delete",
+      "sublabel": "GET/PUT/DELETE /users/{userid}"
+    },
+    {
+      "id": "r2_code",
+      "parent": "r2",
+      "label": "get_user, update_user, delete_user",
+      "sublabel": "put_item replace, never update_item",
+      "sources": [
+        {
+          "path": "src/users/handler.py",
+          "line": 150,
+          "end_line": 196,
+          "label": "handlers"
+        }
+      ]
+    },
+    {
+      "id": "r2_tests",
+      "parent": "r2",
+      "label": "8 tests",
+      "sublabel": "createdAt preserved; update_item never called",
+      "sources": [
+        {
+          "path": "tests/unit/test_users.py",
+          "line": 266,
+          "end_line": 350,
+          "label": "get/put/delete"
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "parent": "spec_us",
+      "label": "R3 — Authenticated access only",
+      "sublabel": "access tokens only"
+    },
+    {
+      "id": "r3_code",
+      "parent": "r3",
+      "label": "src/authorizer/handler.py",
+      "sublabel": "issuer, token_use, client_id",
+      "sources": [
+        {
+          "path": "src/authorizer/handler.py",
+          "line": 76,
+          "end_line": 119,
+          "label": "lambda_handler"
+        }
+      ]
+    },
+    {
+      "id": "r3_tests",
+      "parent": "r3",
+      "label": "22 tests",
+      "sublabel": "tokens signed locally with RSA, no Cognito call",
+      "sources": [
+        {
+          "path": "tests/unit/test_authorizer.py",
+          "line": 25,
+          "end_line": 231,
+          "label": "authorizer suite"
+        }
+      ]
+    },
+    {
+      "id": "r4",
+      "parent": "spec_us",
+      "label": "R4 — Operable infrastructure",
+      "sublabel": "logs, tracing, CORS, 30-day retention"
+    },
+    {
+      "id": "r4_code",
+      "parent": "r4",
+      "label": "infrastructure/*.tf",
+      "sublabel": "log groups, X-Ray, gateway responses",
+      "sources": [
+        {
+          "path": "infrastructure/api-gateway.tf",
+          "line": 163,
+          "end_line": 201,
+          "label": "responses + logging"
+        }
+      ]
+    },
+    {
+      "id": "r4_gap",
+      "parent": "r4",
+      "label": "No unit tests",
+      "sublabel": "verified by apply and manual checks only",
+      "emphasis": true
+    },
+    {
+      "id": "spec_cs",
+      "parent": "service",
+      "label": "specs/customer-search",
+      "sublabel": "5 tasks, all checked off",
+      "sources": [
+        {
+          "path": "specs/customer-search/tasks.md",
+          "line": 1,
+          "label": "tasks"
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "parent": "spec_cs",
+      "label": "Task 1 — GSI",
+      "sublabel": "email-index on email"
+    },
+    {
+      "id": "t1_code",
+      "parent": "t1",
+      "label": "dynamodb.tf",
+      "sublabel": "projection ALL + email attribute",
+      "sources": [
+        {
+          "path": "infrastructure/dynamodb.tf",
+          "line": 19,
+          "end_line": 26,
+          "label": "global_secondary_index"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "parent": "spec_cs",
+      "label": "Task 2 — Search handler",
+      "sublabel": "search_users + ROUTES entry"
+    },
+    {
+      "id": "t2_code",
+      "parent": "t2",
+      "label": "handler.py search_users",
+      "sublabel": "Key('email').eq(...) on the index",
+      "sources": [
+        {
+          "path": "src/users/handler.py",
+          "line": 101,
+          "end_line": 122,
+          "label": "search_users"
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "parent": "spec_cs",
+      "label": "Task 3 — API Gateway",
+      "sublabel": "/users/search in the OpenAPI body"
+    },
+    {
+      "id": "t3_code",
+      "parent": "t3",
+      "label": "api-gateway.tf",
+      "sublabel": "literal segment beats /users/{userid}",
+      "sources": [
+        {
+          "path": "infrastructure/api-gateway.tf",
+          "line": 145,
+          "end_line": 162,
+          "label": "rest_api body"
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "parent": "spec_cs",
+      "label": "Task 4 — Verification",
+      "sublabel": "manual only: create, search, empty result",
+      "emphasis": true
+    },
+    {
+      "id": "t5",
+      "parent": "spec_cs",
+      "label": "Task 5 — Unit tests",
+      "sublabel": "moto mock table carries the GSI"
+    },
+    {
+      "id": "t5_tests",
+      "parent": "t5",
+      "label": "12 search tests",
+      "sublabel": "duplicate emails, 400, empty list, never scans",
+      "sources": [
+        {
+          "path": "tests/unit/test_users.py",
+          "line": 145,
+          "end_line": 263,
+          "label": "search suite"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "What is well covered",
+      "items": [
+        "73 tests collected: 51 for the CRUD function, 22 for the authorizer",
+        "That is 48 test functions; parametrized cases expand to the larger number",
+        "Search is the best-covered route: duplicates, whitespace, 400, empty list, and a test asserting it queries the index rather than scanning",
+        "The authorizer suite signs its own RSA tokens, so no test reaches Cognito",
+        "One test asserts update_item is never called, pinning the role's missing permission"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Where the chain stops",
+      "items": [
+        "R4 (operability: log retention, tracing, CORS, gateway responses) has no unit test at all",
+        "Nothing automated proves log groups keep 30 days, or that DEFAULT_4XX carries CORS headers",
+        "Customer-search Task 4 was verified by hand against the deployed API and is not reproducible",
+        "Both gaps are infrastructure assertions, which moto cannot check: they would need a deployed-stack test"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "How to read the spec bookkeeping",
+      "items": [
+        "Task text names the file the author expected; the completion note records the file that actually changed",
+        "Task 1.1 says ddb.tf and notes dynamodb.tf; Task 2.1 says lambda_function.py and notes handler.py",
+        "So the specs are self-correcting rather than stale, but the first line of each task is not a reliable path",
+        "Every customer-search task is marked [x], including the ones whose evidence is a manual check"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "A number worth not trusting",
+      "items": [
+        "AGENTS.md states '# 60 tests' next to the pytest command",
+        "The suite actually collects 73, from 48 test functions: the comment matches neither",
+        "CLAUDE.md gives no count, so it cannot go stale the same way",
+        "AGENTS.md also lists only specs/users-service in its Layout, omitting specs/customer-search"
+      ]
+    }
+  ]
+}

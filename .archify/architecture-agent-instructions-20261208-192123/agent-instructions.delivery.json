@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "273104ad-d6b7-4e01-b788-69975072a06f",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/workshop/.archify/architecture-agent-instructions-20261208-192123/candidate.json",
+  "output": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.html",
+  "specification": {
+    "sha256": "5241f9dd6dd710c5da75200176627853f8e4e4466cb0b65032f7f67be1f1cab8",
+    "bytes": 7745
+  },
+  "artifact": {
+    "sha256": "c3255de4d4b66c7e5f155beb63c6fccab8c66a377620fec775e4dbd64887888b",
+    "bytes": 960451
+  }
+}

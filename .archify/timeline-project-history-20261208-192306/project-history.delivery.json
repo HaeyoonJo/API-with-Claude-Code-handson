@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "35e2901d-4d45-4db3-8fad-c5e3796332ee",
+  "status": "current",
+  "command": "deliver",
+  "type": "timeline",
+  "input": "/workshop/.archify/timeline-project-history-20261208-192306/candidate.json",
+  "output": "/workshop/.archify/timeline-project-history-20261208-192306/project-history.html",
+  "specification": {
+    "sha256": "5c6a3f009aba6230fd0ce0e429fd71fe152c6942871f43d11791d29b0e0dd549",
+    "bytes": 10354
+  },
+  "artifact": {
+    "sha256": "ec72f0555dbb5e794b26d1202cd81c371ee6c29459c32b2561bb661e5735dcf2",
+    "bytes": 978764
+  }
+}
