@@ -5,10 +5,11 @@ import json
 import pytest
 from botocore.exceptions import ClientError
 
-from conftest import TABLE_NAME, Context, proxy_event
+from conftest import EMAIL_INDEX_NAME, TABLE_NAME, Context, proxy_event
 
 COLLECTION = "/users"
 ITEM = "/users/{userid}"
+SEARCH = "/users/search"
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
 
@@ -34,6 +35,8 @@ def test_every_response_carries_cors_and_no_credentials(users, context):
         users.lambda_handler(proxy_event("GET", ITEM, userid=record["userid"]), context),
         users.lambda_handler(proxy_event("GET", ITEM, userid=UNKNOWN_ID), context),
         users.lambda_handler(proxy_event("POST", COLLECTION, "{"), context),
+        users.lambda_handler(proxy_event("GET", SEARCH, query={"email": record["email"]}), context),
+        users.lambda_handler(proxy_event("GET", SEARCH), context),
         users.lambda_handler(proxy_event("PATCH", "/nope"), context),
     ]
     for response in responses:
@@ -134,6 +137,127 @@ def test_list_returns_every_record(users, context):
 
     assert response["statusCode"] == 200
     assert {record["userid"] for record in body_of(response)} == created
+
+
+# --- search by email --------------------------------------------------------
+
+
+def test_search_returns_the_matching_record(users, context):
+    record = create(users, context, email="ada@example.com")
+    create(users, context, name="Grace Hopper", email="grace@example.com")
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "ada@example.com"}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert body_of(response) == [record]
+
+
+def test_search_returns_every_record_sharing_an_email(users, context):
+    """email is a GSI partition key, not a unique constraint: duplicates all come back."""
+    first = create(users, context, name="Ada", email="shared@example.com")
+    second = create(users, context, name="Ada Again", email="shared@example.com")
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "shared@example.com"}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert {r["userid"] for r in body_of(response)} == {first["userid"], second["userid"]}
+
+
+def test_search_without_a_match_is_200_and_an_empty_list(users, context):
+    create(users, context, email="ada@example.com")
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "nobody@example.com"}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert body_of(response) == []
+
+
+def test_search_on_an_empty_table_is_200_and_an_empty_list(users, context):
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "nobody@example.com"}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert body_of(response) == []
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        pytest.param(None, id="no-query-string"),
+        pytest.param({}, id="empty-query-string"),
+        pytest.param({"name": "Ada"}, id="wrong-parameter"),
+        pytest.param({"email": ""}, id="empty-email"),
+        pytest.param({"email": "   "}, id="whitespace-email"),
+        pytest.param({"email": None}, id="null-email"),
+    ],
+)
+def test_search_without_a_usable_email_parameter_is_400(users, context, query):
+    response = users.lambda_handler(proxy_event("GET", SEARCH, query=query), context)
+
+    assert response["statusCode"] == 400
+    assert "message" in body_of(response)
+
+
+def test_search_strips_whitespace_so_it_matches_the_stored_value(users, context):
+    """create stores the stripped email, so the search term is stripped to match."""
+    record = create(users, context, email="ada@example.com")
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "  ada@example.com  "}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert body_of(response) == [record]
+
+
+def test_search_queries_the_index_and_never_scans(users, context, monkeypatch):
+    """Acceptance criterion 5: the search uses the GSI, not a full table scan."""
+    create(users, context, email="ada@example.com")
+
+    def fail(*args, **kwargs):
+        raise AssertionError("search must query email-index, never scan the table")
+
+    monkeypatch.setattr(users.table, "scan", fail)
+
+    queried = {}
+    real_query = users.table.query
+
+    def spy(**kwargs):
+        queried.update(kwargs)
+        return real_query(**kwargs)
+
+    monkeypatch.setattr(users.table, "query", spy)
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "ada@example.com"}), context
+    )
+
+    assert response["statusCode"] == 200
+    assert queried["IndexName"] == EMAIL_INDEX_NAME
+
+
+def test_search_dynamodb_failure_is_a_generic_500(users, context, monkeypatch):
+    def boom(*args, **kwargs):
+        raise ClientError(
+            {"Error": {"Code": "AccessDeniedException", "Message": "no index for you"}}, "Query"
+        )
+
+    monkeypatch.setattr(users.table, "query", boom)
+
+    response = users.lambda_handler(
+        proxy_event("GET", SEARCH, query={"email": "ada@example.com"}), context
+    )
+
+    assert response["statusCode"] == 500
+    assert body_of(response) == {"message": "Internal server error"}
+    assert "no index for you" not in response["body"]
 
 
 # --- read -------------------------------------------------------------------

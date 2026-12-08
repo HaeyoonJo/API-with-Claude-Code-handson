@@ -10,6 +10,7 @@ import uuid
 from datetime import datetime, timezone
 
 import boto3
+from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger()
@@ -21,6 +22,10 @@ logging.getLogger("botocore").setLevel(logging.WARNING)
 
 TABLE_NAME = os.environ["USERS_TABLE_NAME"]
 table = boto3.resource("dynamodb").Table(TABLE_NAME)
+
+# The email GSI backing GET /users/search. Defined in infrastructure/dynamodb.tf;
+# the name is part of that contract, so it is a constant rather than a setting.
+EMAIL_INDEX_NAME = "email-index"
 
 CORS_HEADERS = {
     "Content-Type": "application/json",
@@ -90,6 +95,30 @@ def _now():
 def list_users(event):
     """GET /users — one scan page; pagination is out of MVP scope."""
     result = table.scan()
+    return _response(200, result.get("Items", []))
+
+
+def search_users(event):
+    """GET /users/search?email=<value> — exact-match lookup on the email GSI.
+
+    Queries email-index instead of scanning the table. API Gateway omits
+    queryStringParameters entirely (null) when the request carries no query
+    string, so the fallback to {} comes before reading the parameter.
+
+    One query page, like list_users: pagination is out of MVP scope.
+    """
+    email = (event.get("queryStringParameters") or {}).get("email")
+    if not isinstance(email, str) or not email.strip():
+        raise ValidationError("'email' query parameter is required")
+
+    # create_user and update_user store the stripped value, so the search term is
+    # stripped too; otherwise a padded query string could never match a record.
+    result = table.query(
+        IndexName=EMAIL_INDEX_NAME,
+        KeyConditionExpression=Key("email").eq(email.strip()),
+    )
+
+    # No match is an empty list with a 200, not a 404: this is a collection.
     return _response(200, result.get("Items", []))
 
 
@@ -170,6 +199,9 @@ def delete_user(event):
 ROUTES = {
     ("GET", "/users"): list_users,
     ("POST", "/users"): create_user,
+    # API Gateway matches the literal "search" segment ahead of the {userid}
+    # variable, so this resource never collides with GET /users/{userid}.
+    ("GET", "/users/search"): search_users,
     ("GET", "/users/{userid}"): get_user,
     ("PUT", "/users/{userid}"): update_user,
     ("DELETE", "/users/{userid}"): delete_user,

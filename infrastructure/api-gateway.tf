@@ -47,6 +47,15 @@ locals {
     }
   }
 
+  # Documents the contract only: no request validator is attached to this API, so the
+  # search function itself rejects a missing email with its own 400 and message.
+  email_query_parameter = [{
+    name     = "email"
+    in       = "query"
+    required = true
+    schema   = { type = "string" }
+  }]
+
   userid_path_parameter = [{
     name     = "userid"
     in       = "path"
@@ -72,6 +81,19 @@ locals {
           summary                           = "Create a user record"
           security                          = local.secured
           responses                         = local.ok_response
+          "x-amazon-apigateway-integration" = local.lambda_integration
+        }
+        options = local.cors_options_operation
+      }
+      # Declared before /users/{userid} for readability only: API Gateway matches the
+      # literal "search" segment ahead of the path variable whatever the order here.
+      "/users/search" = {
+        get = {
+          summary    = "Search user records by email"
+          security   = local.secured
+          parameters = local.email_query_parameter
+          responses  = local.ok_response
+
           "x-amazon-apigateway-integration" = local.lambda_integration
         }
         options = local.cors_options_operation
