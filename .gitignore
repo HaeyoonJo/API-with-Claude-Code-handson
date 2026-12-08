@@ -14,3 +14,7 @@ build/
 __pycache__/
 *.pyc
 .pytest_cache/
+.coverage
+
+# Local credential files: never commit a secret value (see docs/ONBOARDING.md section 11)
+.env.test

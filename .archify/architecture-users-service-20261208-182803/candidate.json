@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Users Service — Serverless REST API",
+    "locale": "en",
+    "output": ".archify/architecture-users-service-20261208-182803/users-service.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "API Consumer",
+      "sublabel": "HTTPS client",
+      "tag": "unknown in prod",
+      "explanation": "Any caller holding a Cognito access token. No production consumer is identified for this stack: the only account that exists is a Cognito test user used for verification."
+    },
+    {
+      "id": "cognito",
+      "type": "security",
+      "label": "Cognito User Pool",
+      "sublabel": "workshop-users-pool",
+      "tag": "USER_PASSWORD_AUTH",
+      "explanation": "Signs users in by email address and issues the access tokens the API accepts. Also publishes the JWKS the authorizer verifies signatures against. The app client has no secret (generate_secret = false)."
+    },
+    {
+      "id": "apigw",
+      "type": "cloud",
+      "label": "API Gateway",
+      "sublabel": "REST (v1), regional",
+      "tag": "prod stage",
+      "explanation": "An OpenAPI body defines the routes, with put_rest_api_mode = merge so a body change does not delete the gateway responses. Every method except OPTIONS is CUSTOM-authorized. CORS allows any origin, with no credentials."
+    },
+    {
+      "id": "authorizer",
+      "type": "security",
+      "label": "Authorizer Lambda",
+      "sublabel": "workshop-authorizer",
+      "tag": "TOKEN, TTL 0",
+      "explanation": "Accepts access tokens only: checks issuer, token_use and client_id, and verifies the RS256 signature against a module-level cached JWKS client. Returns a policy covering every method in the stage. A missing or invalid token raises Unauthorized, which API Gateway turns into a 401. TTL 0 means every single request is authorized afresh."
+    },
+    {
+      "id": "users_fn",
+      "type": "backend",
+      "label": "Users Lambda",
+      "sublabel": "python3.13 · arm64",
+      "tag": "CRUD + search",
+      "explanation": "Routes on the (httpMethod, resource) pair: list, create, search, read, replace, delete. Standard library and boto3 only, so no requirements.txt. Never calls update_item, because its execution role does not allow it."
+    },
+    {
+      "id": "table",
+      "type": "database",
+      "label": "DynamoDB Table",
+      "sublabel": "workshop-users · PAY_PER_REQUEST",
+      "tag": "pk: userid",
+      "explanation": "Holds userid, name, email, createdAt, updatedAt. Only the key attributes are declared in Terraform; DynamoDB is schemaless for the rest. Writes are whole-item put_item calls, so PUT reads the stored createdAt first and carries it into the replacement."
+    },
+    {
+      "id": "gsi",
+      "type": "database",
+      "label": "email-index",
+      "sublabel": "GSI · hash: email",
+      "tag": "projection ALL",
+      "explanation": "Backs GET /users/search, replacing the table scan the search would otherwise need. email is an index key, not a unique constraint, so one search can legitimately return several records."
+    },
+    {
+      "id": "logs",
+      "type": "cloud",
+      "label": "CloudWatch Logs",
+      "sublabel": "30-day retention",
+      "explanation": "One log group per function plus the API access log group. Structured JSON, one line per request; tokens and raw events are never logged."
+    },
+    {
+      "id": "xray",
+      "type": "cloud",
+      "label": "X-Ray",
+      "sublabel": "active tracing",
+      "explanation": "Active tracing on both Lambda functions and on the prod stage."
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "AWS Region — resolved from AWS_REGION, never hardcoded",
+      "wraps": ["cognito", "apigw", "authorizer", "users_fn", "table", "gsi", "logs", "xray"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "signin",
+      "from": "client",
+      "to": "cognito",
+      "label": "sign in, get access token",
+      "variant": "security"
+    },
+    {
+      "id": "request",
+      "from": "client",
+      "to": "apigw",
+      "label": "HTTPS + Bearer token",
+      "variant": "emphasis"
+    },
+    {
+      "id": "authorize",
+      "from": "apigw",
+      "to": "authorizer",
+      "label": "TOKEN authorizer",
+      "variant": "security"
+    },
+    {
+      "id": "jwks",
+      "from": "authorizer",
+      "to": "cognito",
+      "label": "fetch JWKS, verify RS256",
+      "variant": "security"
+    },
+    {
+      "id": "proxy",
+      "from": "apigw",
+      "to": "users_fn",
+      "label": "aws_proxy invoke",
+      "variant": "emphasis"
+    },
+    {
+      "id": "item-calls",
+      "from": "users_fn",
+      "to": "table",
+      "label": "get / put / delete / scan",
+      "variant": "emphasis"
+    },
+    {
+      "id": "search-query",
+      "from": "users_fn",
+      "to": "gsi",
+      "label": "Query by email"
+    },
+    {
+      "id": "projects",
+      "from": "table",
+      "to": "gsi",
+      "label": "projects every item",
+      "variant": "dashed"
+    },
+    {
+      "id": "apigw-logs",
+      "from": "apigw",
+      "to": "logs",
+      "label": "access logs",
+      "variant": "dashed"
+    },
+    {
+      "id": "users-logs",
+      "from": "users_fn",
+      "to": "logs",
+      "label": "JSON request logs",
+      "variant": "dashed"
+    },
+    {
+      "id": "authorizer-logs",
+      "from": "authorizer",
+      "to": "logs",
+      "label": "rejection reasons",
+      "variant": "dashed"
+    },
+    {
+      "id": "apigw-traces",
+      "from": "apigw",
+      "to": "xray",
+      "label": "stage traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "users-traces",
+      "from": "users_fn",
+      "to": "xray",
+      "label": "traces",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Primary path",
+      "items": [
+        "Consumer signs in to Cognito and holds an access token",
+        "API Gateway runs the TOKEN authorizer on every request (TTL 0, so no caching)",
+        "Authorized requests proxy to the Users Lambda, which reads and writes the table"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Search",
+      "items": [
+        "GET /users/search?email= queries email-index, never a table scan",
+        "Missing email is a 400; no match is a 200 with an empty list",
+        "The literal 'search' segment matches ahead of /users/{userid}"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Boundaries",
+      "items": [
+        "One AWS region, resolved from AWS_REGION and never hardcoded",
+        "No VPC, subnets or security groups: fully serverless, nothing network-isolated",
+        "No custom domain or ACM certificate, so callers use the execute-api URL"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Marked unknown",
+      "items": [
+        "Production API consumer: unidentified, only a Cognito test user exists",
+        "Expected request volume and latency targets: never stated",
+        "List and search return one page each; pagination is undefined"
+      ]
+    }
+  ]
+}

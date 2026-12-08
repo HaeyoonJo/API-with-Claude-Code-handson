@@ -5,6 +5,11 @@ A serverless Users Service: a REST API that creates, reads, updates, and deletes
 defines the infrastructure and Python 3.13 runs the Lambda functions. This directory is the project
 root; never create a nested project folder.
 
+**Terraform state, backends, and secrets: see [docs/ONBOARDING.md](docs/ONBOARDING.md).** It is the
+authoritative source for where state lives, how to migrate it to a shared backend, and how secrets
+are handled; section 11 covers the rules for agents. Every engineer on the project reads it before
+running a `terraform` command.
+
 ## This workstation and account
 
 - **Region**: never hardcode one. The AWS provider block has no `region` argument and there is no

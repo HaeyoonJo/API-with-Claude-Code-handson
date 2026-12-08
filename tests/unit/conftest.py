@@ -19,6 +19,8 @@ import pytest
 from moto import mock_aws
 
 TABLE_NAME = "workshop-users"
+# Mirrors the index in infrastructure/dynamodb.tf and EMAIL_INDEX_NAME in the handler.
+EMAIL_INDEX_NAME = "email-index"
 
 USER_POOL_ID = "us-west-2_testpool"
 ISSUER = f"https://cognito-idp.us-west-2.amazonaws.com/{USER_POOL_ID}"
@@ -52,8 +54,19 @@ def _create_table():
     boto3.resource("dynamodb").create_table(
         TableName=TABLE_NAME,
         KeySchema=[{"AttributeName": "userid", "KeyType": "HASH"}],
-        AttributeDefinitions=[{"AttributeName": "userid", "AttributeType": "S"}],
+        AttributeDefinitions=[
+            {"AttributeName": "userid", "AttributeType": "S"},
+            # Key of email-index, so it needs a declaration.
+            {"AttributeName": "email", "AttributeType": "S"},
+        ],
         BillingMode="PAY_PER_REQUEST",
+        GlobalSecondaryIndexes=[
+            {
+                "IndexName": EMAIL_INDEX_NAME,
+                "KeySchema": [{"AttributeName": "email", "KeyType": "HASH"}],
+                "Projection": {"ProjectionType": "ALL"},
+            }
+        ],
     )
 
 
@@ -136,12 +149,18 @@ def patch_jwks(rsa_private_key):
     return _patch
 
 
-def proxy_event(method, resource, body=None, userid=None):
-    """Minimal API Gateway REST proxy event."""
+def proxy_event(method, resource, body=None, userid=None, query=None):
+    """Minimal API Gateway REST proxy event.
+
+    pathParameters and queryStringParameters are None, not {}, when the request
+    carries neither — that is what API Gateway actually sends, and the handler
+    has to cope with it.
+    """
     return {
         "httpMethod": method,
         "resource": resource,
         "pathParameters": {"userid": userid} if userid else None,
+        "queryStringParameters": query,
         "body": body,
     }
 
