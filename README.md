@@ -14,6 +14,25 @@
   /home/participant/.claude/projects/-workshop/2293d2d8-3d37-4afc-be93-57fa0c673
   184.jsonl
 
+### A note on the committed transcripts
+
+`claude_sessions_backup/` holds the raw transcripts of the Claude Code sessions that built this
+project. They are committed deliberately, as the record of how the work was done.
+
+They contain **no credentials**: no access keys, no session tokens, no JWTs, no passwords, and no
+Terraform state. The transcripts discuss the Cognito test user's password but never print it. A
+scan of the working tree and of every diff in the repository's history confirms this.
+
+Any identifiers that appear in them — the account ID, the Cognito user pool and app client IDs, the
+API Gateway endpoint URL — are example data from a disposable practice account. Every resource in
+it is removed with `terraform destroy` at the end of the session, after which these values
+reference nothing and grant access to nothing. They are left unredacted so the transcripts remain
+a complete record of the session.
+
+Do not carry this habit into a project whose resources outlive the session. Identifiers like these
+are not secrets, but while the infrastructure behind them is alive they tell an attacker exactly
+where to aim — and git history keeps them long after you would like to have taken them back.
+
 ---
 
 # The Users Service
@@ -78,6 +97,33 @@ Two things this diagram deliberately does not claim: there is no identified prod
 (only a Cognito test user exists), and `GET /users` and `GET /users/search` each return a single
 page, because pagination is undefined.
 
+## Diagrams
+
+Seven generated Archify artifacts under `.archify/`, each a standalone interactive HTML page with
+light and dark themes. Every component carries an explanation, and the code-backed ones cite the
+file and line their claims come from.
+
+| Diagram | What it answers |
+|---|---|
+| [Architecture](.archify/architecture-users-service-20261208-182803/users-service.html) | The nine components and the primary request path |
+| [Sequence — `GET /users/search`](.archify/sequence-search-request-20261208-191304/search-request.html) | One authorized request, sign-in through to the CORS header |
+| [ERD — `workshop-users`](.archify/erd-users-table-20261208-191547/users-table.html) | Item shape, and why `email` is a key but not a constraint |
+| [Workflow — deploy](.archify/workflow-deploy-20261208-191741/deploy.html) | `plan` → review → `apply`, and why the two functions package differently |
+| [Tree — spec traceability](.archify/tree-spec-traceability-20261208-191910/spec-traceability.html) | Which requirement is backed by which code and which tests — and where that chain stops |
+| [Architecture — agent instructions](.archify/architecture-agent-instructions-20261208-192123/agent-instructions.html) | How `CLAUDE.md`, `AGENTS.md` and `.claude/` govern Claude and Codex, and where they disagree |
+| [Timeline — project history](.archify/timeline-project-history-20261208-192306/project-history.html) | How the spec-driven loop actually played out across 23 commits |
+
+There is also a [Code Analysis workbench](.archify/code-analysis/analysis/repo.analysis.html) for
+coupling and complexity. It reports zero findings, but it analyzed only the two handler modules —
+tests and generated code are excluded by role — so read that as "nothing to measure" rather than
+"nothing to improve".
+
+**Two caveats on all of the above.** They are HTML, and GitHub does not render HTML in its web
+view, so open them from a local clone. And this workstation has no browser, so Archify's
+`browser-check` gate was skipped on every one: `validate`, `deliver` and `check` passed, but none
+has been visually reviewed or verified at a real viewport. Installing Chrome or Chromium and
+re-running `finalize` would close both gaps and allow SVG exports that render inline here.
+
 ## Layout
 
 | Path | Contents |
@@ -87,9 +133,13 @@ page, because pagination is undefined.
 | `src/authorizer/` | Cognito TOKEN authorizer Lambda |
 | `build/` | Lambda packages Terraform assembles. Generated, gitignored |
 | `tests/unit/` | pytest tests, with moto mocking DynamoDB |
-| `specs/` | Requirements, design and task specs — one directory per feature |
-| `.archify/` | Generated architecture diagram (standalone HTML) and its validation receipts. Committed |
+| `specs/` | Requirements, design and task specs — one directory per feature (`users-service/`, `customer-search/`) |
+| `.archify/` | Generated diagrams (standalone HTML), the candidate JSON each was built from, and validation receipts. Committed |
+| `.claude/` | Claude Code settings and project skills: the `Stop` hook that keeps this README current, and the `test` skill |
+| `claude_sessions_backup/` | Transcripts of the sessions that built the project. Committed on purpose — see the note above on what they do and do not contain |
 | `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
+| `CLAUDE.md` | Workstation, AWS account limits, and project conventions — the full list |
+| `AGENTS.md` | The same rules, condensed, for agents that do not read `CLAUDE.md` |
 
 ## Endpoints
 
@@ -350,6 +400,12 @@ with its execution role.
 - State is local (`infrastructure/terraform.tfstate`) and is not committed, which is acceptable
   for a single-operator workshop stack that gets `terraform destroy`ed at the end. For anything
   longer-lived, move it to the S3 backend described in section 2.
+- `claude_sessions_backup/` is committed and holds no credentials. The account, Cognito and API
+  Gateway identifiers in it are example data from a disposable practice account that is destroyed
+  at the end of the session — see
+  [the note on the committed transcripts](#a-note-on-the-committed-transcripts). Session
+  transcripts capture whatever output scrolled past, so in a project with longer-lived
+  infrastructure, gitignore them or scrub them before committing.
 
 ## 6. Git hygiene for an infrastructure repo
 

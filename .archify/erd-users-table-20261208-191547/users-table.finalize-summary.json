@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "erd",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workshop/.archify/erd-users-table-20261208-191547/candidate.json",
+    "sha256": "a4f2df713416c80d1e0c7e3446538d60819d2c3d1ac863aa68ff6ecb13d0e2f5",
+    "bytes": 4178
+  },
+  "artifact": {
+    "path": "/workshop/.archify/erd-users-table-20261208-191547/users-table.html",
+    "sha256": "e92307909dd06b70adecce7171c93930cb3769138cbbadb1231f3b1b262c321c",
+    "bytes": 937420
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/workshop/.archify/erd-users-table-20261208-191547/users-table.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workshop/.archify/erd-users-table-20261208-191547/users-table.finalize.json",
+    "summaryReceipt": "/workshop/.archify/erd-users-table-20261208-191547/users-table.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/erd-users-table-20261208-191547/users-table.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1026,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

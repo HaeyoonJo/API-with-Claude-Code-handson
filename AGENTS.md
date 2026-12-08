@@ -69,7 +69,7 @@ terraform apply tfplan
 ```bash
 # Test dependencies (no venv, no dev requirements file; moto must be 5+ for mock_aws)
 python3.13 -m pip install --user pytest 'moto>=5' boto3 'PyJWT[crypto]>=2.9,<3'
-python3.13 -m pytest tests/unit      # 60 tests
+python3.13 -m pytest tests/unit      # 73 tests
 ```
 
 After any change to the API's authorization or paths, a request can hit the previous deployment for
@@ -82,4 +82,5 @@ immediately after a deploy, wait 30 seconds and retry before concluding anything
 - `src/users/`, `src/authorizer/` — Lambda source; your own code only
 - `build/` — Lambda packages Terraform assembles (generated, gitignored)
 - `tests/unit/` — pytest tests
-- `specs/users-service/` — requirements, design, tasks
+- `specs/` — requirements, design, tasks, one directory per feature (`users-service/`,
+  `customer-search/`)

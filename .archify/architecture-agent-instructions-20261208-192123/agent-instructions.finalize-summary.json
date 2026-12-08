@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workshop/.archify/architecture-agent-instructions-20261208-192123/candidate.json",
+    "sha256": "5241f9dd6dd710c5da75200176627853f8e4e4466cb0b65032f7f67be1f1cab8",
+    "bytes": 7745
+  },
+  "artifact": {
+    "path": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.html",
+    "sha256": "c3255de4d4b66c7e5f155beb63c6fccab8c66a377620fec775e4dbd64887888b",
+    "bytes": 960451
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.finalize.json",
+    "summaryReceipt": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/architecture-agent-instructions-20261208-192123/agent-instructions.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5305,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

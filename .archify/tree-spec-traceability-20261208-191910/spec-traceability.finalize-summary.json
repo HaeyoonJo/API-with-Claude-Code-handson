@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "tree",
+  "quality": "showcase",
+  "specification": {
+    "path": "/workshop/.archify/tree-spec-traceability-20261208-191910/candidate.json",
+    "sha256": "fc9f679233e961d48d06555241c3d3052713e30b01c03516428db69d77b298bc",
+    "bytes": 8601
+  },
+  "artifact": {
+    "path": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.html",
+    "sha256": "69cf5e30404471815d86772bc06c11724c49ae2f8fb9db60e86c40692f7b5b93",
+    "bytes": 978671
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.browser-check.json\".",
+      "subject": {
+        "artifact": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.html",
+        "evidencePath": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.finalize.json",
+    "summaryReceipt": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1029,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

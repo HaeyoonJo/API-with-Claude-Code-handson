@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e32a3ace-bc0a-4f00-821f-f16cf69cdb19",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/workshop/.archify/tree-spec-traceability-20261208-191910/candidate.json",
+  "output": "/workshop/.archify/tree-spec-traceability-20261208-191910/spec-traceability.html",
+  "specification": {
+    "sha256": "fc9f679233e961d48d06555241c3d3052713e30b01c03516428db69d77b298bc",
+    "bytes": 8601
+  },
+  "artifact": {
+    "sha256": "69cf5e30404471815d86772bc06c11724c49ae2f8fb9db60e86c40692f7b5b93",
+    "bytes": 978671
+  }
+}

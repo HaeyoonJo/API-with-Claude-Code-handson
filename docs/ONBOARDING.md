@@ -51,8 +51,9 @@ tfplan
 **Consequences you need to be aware of right now:**
 
 - Whoever holds that workstation holds the only copy of the state. If the file is lost, Terraform
-  no longer knows the 25 live resources exist and will plan to create them again — which fails on
-  name collisions, or silently duplicates resources.
+  no longer knows the 18 managed resources exist and will plan to create them again — which fails
+  on name collisions, or silently duplicates resources. (`terraform state list` prints 25 entries;
+  7 of those are data sources, which are re-read rather than created.)
 - A second engineer cloning this repo gets **no state**. Their first `terraform plan` will propose
   creating the entire stack from scratch. Do not apply that plan. Read section 5 first.
 - `terraform.tfstate.backup` is **not** a backup strategy. It survives exactly one apply and sits
@@ -93,7 +94,7 @@ or later, because the tests use `mock_aws` rather than the removed per-service d
 
 ```bash
 python3.13 -m pip install --user pytest 'moto>=5' boto3 'PyJWT[crypto]>=2.9,<3'
-python3.13 -m pytest tests/unit      # run from the repo root; 60 tests
+python3.13 -m pytest tests/unit      # run from the repo root; 73 tests
 ```
 
 The authorizer's own runtime dependency is `src/authorizer/requirements.txt`
@@ -442,7 +443,11 @@ If you are an agent working in this repo:
 | `src/users/`, `src/authorizer/` | Lambda source. Your own code only; never third-party packages |
 | `build/` | Lambda packages Terraform assembles. Generated, gitignored |
 | `tests/unit/` | pytest tests (`python3.13 -m pytest tests/unit`) |
-| `specs/users-service/` | Requirements, design, and task specs |
+| `specs/` | Requirements, design, and task specs, one directory per feature: `users-service/`, `customer-search/` |
 | `docs/ONBOARDING.md` | This page |
 | `README.md` | Project overview and Terraform best practices |
 | `CLAUDE.md` | Workstation, account, and convention rules for this project |
+| `AGENTS.md` | The same rules, condensed, for agents that do not read `CLAUDE.md` |
+| `claude_sessions_backup/` | Transcripts of the Claude Code sessions that built the project. Committed on purpose; see the README note on what they do and do not contain |
+| `.archify/` | Generated architecture diagrams, linked from the README |
+| `.claude/` | Claude Code settings and project skills (the `Stop` hook that keeps the README current) |

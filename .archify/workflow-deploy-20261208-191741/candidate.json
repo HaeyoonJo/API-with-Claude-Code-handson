@@ -1,0 +1,190 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Deploying the Users Service — plan, review, apply",
+    "locale": "en",
+    "output": ".archify/workflow-deploy-20261208-191741/deploy.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "202c64b51336e423304250690e135eb6f013e2d1"
+    }
+  },
+  "lanes": [
+    { "id": "dev", "label": "Engineer" },
+    { "id": "tf", "label": "Terraform" },
+    { "id": "users", "label": "Users function" },
+    { "id": "auth", "label": "Authorizer function" },
+    { "id": "api", "label": "API Gateway" }
+  ],
+  "phases": [
+    { "id": "local", "label": "Local, nothing deployed", "fromCol": 0, "toCol": 2 },
+    { "id": "applying", "label": "Apply", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "live", "label": "Live", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["edit", "plan", "review", "apply", "apideploy", "stage", "verify"],
+  "nodes": [
+    {
+      "id": "edit",
+      "lane": "dev",
+      "col": 0,
+      "type": "external",
+      "label": "Edit source",
+      "sublabel": "src/ or infrastructure/"
+    },
+    {
+      "id": "plan",
+      "lane": "tf",
+      "col": 1,
+      "type": "backend",
+      "label": "terraform plan",
+      "sublabel": "-out=tfplan",
+      "tag": "always first"
+    },
+    {
+      "id": "review",
+      "lane": "dev",
+      "col": 2,
+      "type": "security",
+      "label": "Review the plan",
+      "sublabel": "add / change / destroy",
+      "tag": "project rule",
+      "explanation": "The project requires summarizing what the plan adds, changes and destroys before applying it. A saved plan file is what makes that review meaningful: apply then executes exactly what was reviewed."
+    },
+    {
+      "id": "apply",
+      "lane": "tf",
+      "col": 3,
+      "type": "backend",
+      "label": "terraform apply tfplan",
+      "sublabel": "the saved plan, not a fresh one"
+    },
+    {
+      "id": "zipusers",
+      "lane": "users",
+      "col": 4,
+      "type": "backend",
+      "label": "archive_file",
+      "sublabel": "src/users → users.zip",
+      "tag": "no dependencies",
+      "explanation": "The users function imports only the standard library and boto3, which the runtime provides, so its package is the source directory zipped directly. There is no pip install and no requirements.txt.",
+      "sources": [
+        { "path": "infrastructure/lambda-users.tf", "line": 11, "end_line": 16, "label": "archive_file" }
+      ]
+    },
+    {
+      "id": "fnusers",
+      "lane": "users",
+      "col": 5,
+      "type": "cloud",
+      "label": "workshop-users",
+      "sublabel": "updated if source_code_hash changed"
+    },
+    {
+      "id": "authbuild",
+      "lane": "auth",
+      "col": 4,
+      "type": "backend",
+      "label": "null_resource build",
+      "sublabel": "pip install PyJWT (arm64)",
+      "tag": "file-hash trigger",
+      "explanation": "The authorizer needs PyJWT, so a local-exec provisioner installs it into build/authorizer with python3.13 and copies the handler in. Its triggers are the sha256 of requirements.txt and handler.py, so it reruns only when one of those actually changes.",
+      "sources": [
+        { "path": "infrastructure/lambda-authorizer.tf", "line": 12, "end_line": 29, "label": "null_resource + local-exec" }
+      ]
+    },
+    {
+      "id": "fnauth",
+      "lane": "auth",
+      "col": 5,
+      "type": "cloud",
+      "label": "workshop-authorizer",
+      "sublabel": "zipped, then updated"
+    },
+    {
+      "id": "apideploy",
+      "lane": "api",
+      "col": 4,
+      "type": "cloud",
+      "label": "New deployment",
+      "sublabel": "triggers: body sha1 + 2 IDs",
+      "tag": "clean replan",
+      "explanation": "Redeployment triggers are a hash of the OpenAPI body plus the two gateway response IDs: single values, never whole resource objects. That is why a plan run straight after an apply reports no changes.",
+      "sources": [
+        { "path": "infrastructure/api-gateway.tf", "line": 205, "end_line": 217, "label": "deployment triggers" }
+      ]
+    },
+    {
+      "id": "stage",
+      "lane": "api",
+      "col": 5,
+      "type": "cloud",
+      "label": "prod stage",
+      "sublabel": "JSON access logs · X-Ray"
+    },
+    {
+      "id": "verify",
+      "lane": "dev",
+      "col": 5,
+      "type": "external",
+      "label": "Check an endpoint",
+      "sublabel": "wait 30s before judging",
+      "tag": "propagation"
+    }
+  ],
+  "edges": [
+    { "id": "edit-plan", "from": "edit", "to": "plan", "variant": "default" },
+    { "id": "plan-review", "from": "plan", "to": "review", "label": "tfplan", "variant": "emphasis" },
+    { "id": "review-apply", "from": "review", "to": "apply", "label": "summarized", "variant": "security" },
+    { "id": "apply-zipusers", "from": "apply", "to": "zipusers", "variant": "default" },
+    { "id": "apply-authbuild", "from": "apply", "to": "authbuild", "variant": "default" },
+    { "id": "apply-apideploy", "from": "apply", "to": "apideploy", "label": "body changed", "variant": "emphasis" },
+    { "id": "zipusers-fn", "from": "zipusers", "to": "fnusers", "variant": "default" },
+    { "id": "authbuild-fn", "from": "authbuild", "to": "fnauth", "variant": "default" },
+    { "id": "apideploy-stage", "from": "apideploy", "to": "stage", "variant": "emphasis" },
+    { "id": "stage-verify", "from": "stage", "to": "verify", "label": "invoke", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Why the plan is saved to a file",
+      "items": [
+        "terraform plan -out=tfplan then terraform apply tfplan is the required order here",
+        "A bare apply would re-plan, so what executes is not what was reviewed",
+        "The review step between them is a project rule, not a Terraform feature"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Two functions, two packaging paths",
+      "items": [
+        "users: standard library and boto3 only, so the source directory is zipped as-is",
+        "authorizer: needs PyJWT, so a local-exec provisioner pip-installs arm64 wheels first",
+        "The build reruns only when requirements.txt or handler.py changes, by sha256",
+        "Both are python3.13 on arm64, matching this workstation's architecture"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "The 30-second rule",
+      "items": [
+        "Right after a deployment a request can still reach the previous one",
+        "That shows up as a 403, or a 404 from a route that no longer matches",
+        "So a failed check immediately after apply proves nothing: wait 30s and retry",
+        "This is the single most common false alarm when verifying a change here"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "What this flow deliberately omits",
+      "items": [
+        "No CI: every apply is run by hand from the infrastructure/ directory",
+        "No remote state yet, so two people applying at once would conflict",
+        "IAM roles are pre-created and looked up, never created by this stack",
+        "terraform destroy removes everything; no resource carries deletion protection"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "GET /users/search — one authorized request, end to end",
+    "locale": "en",
+    "output": ".archify/sequence-search-request-20261208-191304/search-request.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "202c64b51336e423304250690e135eb6f013e2d1"
+    }
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "API Consumer",
+      "sublabel": "holds an access token",
+      "explanation": "Any caller with a Cognito access token. Only a test user exists for this stack; no production consumer is identified."
+    },
+    {
+      "id": "cognito",
+      "type": "security",
+      "label": "Cognito User Pool",
+      "sublabel": "workshop-users-pool",
+      "explanation": "Signs the user in by email address and issues the access token. Also publishes the JWKS that the authorizer verifies signatures against.",
+      "sources": [
+        { "path": "infrastructure/cognito.tf", "line": 26, "end_line": 40, "label": "app client" }
+      ]
+    },
+    {
+      "id": "apigw",
+      "type": "cloud",
+      "label": "API Gateway",
+      "sublabel": "REST v1 · prod stage",
+      "explanation": "An OpenAPI body defines the routes. The literal /users/search resource matches ahead of /users/{userid}, so search never collides with a read by id.",
+      "sources": [
+        { "path": "infrastructure/api-gateway.tf", "line": 133, "end_line": 138, "label": "TOKEN authorizer" }
+      ]
+    },
+    {
+      "id": "authorizer",
+      "type": "security",
+      "label": "Authorizer Lambda",
+      "sublabel": "TOKEN · result TTL 0",
+      "explanation": "Verifies the RS256 signature against the cached JWKS, then checks issuer, token_use and client_id. Any failure logs a reason and raises Unauthorized, which API Gateway turns into a 401. The token itself is never logged.",
+      "sources": [
+        { "path": "src/authorizer/handler.py", "line": 76, "end_line": 119, "label": "lambda_handler" },
+        { "path": "src/authorizer/handler.py", "line": 23, "label": "module-level JWKS client" },
+        { "path": "src/authorizer/handler.py", "line": 47, "end_line": 55, "label": "stage-wide policy" }
+      ]
+    },
+    {
+      "id": "users_fn",
+      "type": "backend",
+      "label": "Users Lambda",
+      "sublabel": "python3.13 · arm64",
+      "explanation": "Dispatches on the (httpMethod, resource) pair from the proxy event. Standard library and boto3 only.",
+      "sources": [
+        { "path": "src/users/handler.py", "line": 199, "end_line": 208, "label": "ROUTES table" },
+        { "path": "src/users/handler.py", "line": 101, "end_line": 122, "label": "search_users" }
+      ]
+    },
+    {
+      "id": "ddb",
+      "type": "database",
+      "label": "DynamoDB",
+      "sublabel": "workshop-users · email-index",
+      "explanation": "The email-index GSI has hash key email and projects every attribute, so the query returns complete records without a second read of the table.",
+      "sources": [
+        { "path": "infrastructure/dynamodb.tf", "line": 19, "end_line": 26, "label": "email-index GSI" }
+      ]
+    }
+  ],
+  "segments": [
+    { "from": 150, "to": 260, "label": "Sign-in (precondition)" },
+    { "from": 275, "to": 590, "label": "Authorize — every request" },
+    { "from": 605, "to": 780, "label": "Query the index" },
+    { "from": 795, "to": 910, "label": "Response" }
+  ],
+  "messages": [
+    {
+      "id": "signin",
+      "from": "client",
+      "to": "cognito",
+      "y": 195,
+      "label": "InitiateAuth (USER_PASSWORD_AUTH)",
+      "variant": "security"
+    },
+    {
+      "id": "token",
+      "from": "cognito",
+      "to": "client",
+      "y": 235,
+      "label": "access token (RS256)",
+      "variant": "return",
+      "note": "Access token, not an id token."
+    },
+    {
+      "id": "request",
+      "from": "client",
+      "to": "apigw",
+      "y": 320,
+      "label": "GET /users/search?email=… (Bearer)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "invoke-auth",
+      "from": "apigw",
+      "to": "authorizer",
+      "y": 360,
+      "label": "invoke TOKEN authorizer",
+      "variant": "security",
+      "note": "TTL 0 — nothing is cached."
+    },
+    {
+      "id": "jwks",
+      "from": "authorizer",
+      "to": "cognito",
+      "y": 425,
+      "label": "GET /.well-known/jwks.json",
+      "variant": "security",
+      "note": "Module-level client: cold start only."
+    },
+    {
+      "id": "keys",
+      "from": "cognito",
+      "to": "authorizer",
+      "y": 490,
+      "label": "signing keys",
+      "variant": "return"
+    },
+    {
+      "id": "policy",
+      "from": "authorizer",
+      "to": "apigw",
+      "y": 525,
+      "label": "Allow policy",
+      "variant": "return",
+      "note": "Allows */* in this stage."
+    },
+    {
+      "id": "proxy",
+      "from": "apigw",
+      "to": "users_fn",
+      "y": 650,
+      "label": "aws_proxy event (httpMethod, resource)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "query",
+      "from": "users_fn",
+      "to": "ddb",
+      "y": 690,
+      "label": "Query email-index, email = value",
+      "variant": "emphasis",
+      "note": "A Query on the GSI, never a Scan."
+    },
+    {
+      "id": "items",
+      "from": "ddb",
+      "to": "users_fn",
+      "y": 755,
+      "label": "matching items (projection ALL)",
+      "variant": "return"
+    },
+    {
+      "id": "response",
+      "from": "users_fn",
+      "to": "apigw",
+      "y": 820,
+      "label": "200 [items]",
+      "variant": "return",
+      "note": "No match is a 200 with an empty list."
+    },
+    {
+      "id": "client-response",
+      "from": "apigw",
+      "to": "client",
+      "y": 885,
+      "label": "200 JSON + CORS header",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    { "participant": "cognito", "from": 190, "to": 232, "type": "security" },
+    { "participant": "apigw", "from": 317, "to": 890, "type": "cloud" },
+    { "participant": "authorizer", "from": 355, "to": 532, "type": "security" },
+    { "participant": "cognito", "from": 420, "to": 497, "type": "security" },
+    { "participant": "users_fn", "from": 645, "to": 827, "type": "backend" },
+    { "participant": "ddb", "from": 685, "to": 762, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Why search is a Query, not a Scan",
+      "items": [
+        "email-index has hash key email and projects ALL attributes",
+        "A Scan would read every record to find one; the Query reads only matches",
+        "The search term is stripped, because create and update store stripped values",
+        "email is an index key, not a unique constraint, so several records can come back"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "The authorizer runs every time",
+      "items": [
+        "Result TTL is 0, so API Gateway caches no decision",
+        "Checked in order: signature, issuer, token_use, client_id",
+        "An id token fails on token_use; another app client fails on client_id",
+        "Rejections log only a reason code, never the token or the header",
+        "The returned policy wildcards to */* in the stage, so it suits any route"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Routing detail that is easy to miss",
+      "items": [
+        "The literal 'search' segment matches ahead of /users/{userid}",
+        "The function dispatches on resource, not on the raw path",
+        "An unknown (method, resource) pair returns 404 from the function itself"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not shown",
+      "items": [
+        "One JSON log line per request, and X-Ray traces, both omitted here",
+        "Pagination: this returns a single query page and no cursor",
+        "Error paths: 400 on a missing email, 500 on a DynamoDB ClientError"
+      ]
+    }
+  ]
+}

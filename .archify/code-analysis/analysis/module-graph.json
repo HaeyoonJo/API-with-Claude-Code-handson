@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "e02cd0dac1c73b2cb996a05950751e097c22accf",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+    "language": "py",
+    "adapter": "pyright-parser@1.1.414/python-3.14",
+    "adapterRevision": 17,
+    "snapshotId": "8f10df6b334f3d0931246bc60cd133597ee4eb4c38b969a7a6bd8d7595b06b13"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 3
+  },
+  "modules": [
+    {
+      "id": "src-authorizer",
+      "label": "src/authorizer",
+      "path": "src/authorizer",
+      "files": 1,
+      "loc": 119,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "src/authorizer/handler.py"
+      ]
+    },
+    {
+      "id": "src-users",
+      "label": "src/users",
+      "path": "src/users",
+      "files": 1,
+      "loc": 243,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "src/users/handler.py"
+      ]
+    }
+  ],
+  "fileModules": {
+    "src/authorizer/handler.py": "src-authorizer",
+    "src/users/handler.py": "src-users"
+  },
+  "edges": [],
+  "unresolved": {
+    "external": 32,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

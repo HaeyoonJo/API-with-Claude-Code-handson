@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "a6dc19d9165273ffa80d5c7ea2e85f1f6751b583553fefbebf7b6c9eb1fc4934",
+    "findingsSha256": "e6bfee05cc02a6920dd44954d1b2b7fc0cbb7a77c7ebdfd672bfbeba06b28db6"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /home/participant/.claude/skills/archify/bin/archify.mjs start /workshop --out /workshop/.archify/code-analysis --locale en --language py --baseline /workshop/.archify/code-analysis/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [],
+    "boundaries": null
+  }
+}

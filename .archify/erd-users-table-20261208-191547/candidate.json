@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "workshop-users — item shape and the email-index projection",
+    "locale": "en",
+    "output": ".archify/erd-users-table-20261208-191547/users-table.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HaeyoonJo/API-with-Claude-Code-handson.git",
+      "provider": "github",
+      "revision": "202c64b51336e423304250690e135eb6f013e2d1"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 96,
+    "gapY": 38
+  },
+  "entities": [
+    {
+      "id": "users_table",
+      "label": "workshop-users",
+      "sublabel": "table · PAY_PER_REQUEST",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "userid", "type": "S · partition key", "key": "pk" },
+        { "name": "name", "type": "S · written by the function" },
+        { "name": "email", "type": "S · declared for the index" },
+        { "name": "createdAt", "type": "S · ISO 8601 UTC" },
+        { "name": "updatedAt", "type": "S · ISO 8601 UTC" }
+      ],
+      "sources": [
+        { "path": "infrastructure/dynamodb.tf", "line": 1, "end_line": 17, "label": "table + attributes" },
+        { "path": "src/users/handler.py", "line": 130, "end_line": 136, "label": "item written on create" }
+      ]
+    },
+    {
+      "id": "email_index",
+      "label": "email-index",
+      "sublabel": "GSI · projection ALL",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "email", "type": "S · hash key (not unique)" },
+        { "name": "userid", "type": "S · table key, always projected" },
+        { "name": "name", "type": "S · projected (ALL)" },
+        { "name": "createdAt", "type": "S · projected (ALL)" },
+        { "name": "updatedAt", "type": "S · projected (ALL)" }
+      ],
+      "sources": [
+        { "path": "infrastructure/dynamodb.tf", "line": 19, "end_line": 26, "label": "global_secondary_index" },
+        { "path": "src/users/handler.py", "line": 116, "end_line": 119, "label": "Query on the index" }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "projection",
+      "from": "users_table",
+      "to": "email_index",
+      "label": "projects every item",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "identifying": false
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "This is not a relational schema",
+      "items": [
+        "DynamoDB declares only key attributes; Terraform defines userid and email and nothing else",
+        "name, createdAt and updatedAt exist because the function writes them, not because the table requires them",
+        "Nothing in the table rejects an item that omits them: the shape is enforced in code, not storage",
+        "There is one table and one index, so there are no foreign keys and no joins"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "email is a key, not a constraint",
+      "items": [
+        "email is the GSI hash key, which makes it queryable, not unique",
+        "Two users may hold the same email, and nothing in the stack prevents it",
+        "So GET /users/search?email= legitimately returns a list, not a single record",
+        "userid is the only truly unique attribute: a uuid4 the function generates on create"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Why projection ALL",
+      "items": [
+        "Every attribute is copied into the index, so a search needs no second read of the table",
+        "Search returns complete records straight from the Query result",
+        "The cost is storage: each item is stored twice",
+        "The index inherits PAY_PER_REQUEST billing and declares no capacity of its own"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "How writes behave",
+      "items": [
+        "Create generates userid and sets createdAt and updatedAt to the same timestamp",
+        "Update is a whole-item put_item, because the role denies dynamodb:UpdateItem",
+        "So update reads the stored createdAt first and carries it into the replacement item",
+        "The index is maintained by DynamoDB and is eventually consistent after a write"
+      ]
+    }
+  ]
+}
