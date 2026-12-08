@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1eea5fc8-fa40-4a1c-bb90-c810651becfb",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/workshop/.archify/architecture-users-service-20261208-182803/candidate.json",
+  "output": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+  "specification": {
+    "sha256": "1e837e48dac61eb53eca9608692ccfe2ba8687f2b9d0bfa051796f0402f95cf5",
+    "bytes": 7161
+  },
+  "artifact": {
+    "sha256": "dfe497b443eac63bfeebf50547bb8debd2a442ecc7b1e7d1673f5d892141d0a8",
+    "bytes": 956371
+  }
+}

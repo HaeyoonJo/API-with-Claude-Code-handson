@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-08T18:28:35.248Z",
+  "specification": {
+    "path": "/workshop/.archify/architecture-users-service-20261208-182803/candidate.json",
+    "sha256": "1e837e48dac61eb53eca9608692ccfe2ba8687f2b9d0bfa051796f0402f95cf5",
+    "bytes": 7161
+  },
+  "artifact": {
+    "path": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+    "sha256": "dfe497b443eac63bfeebf50547bb8debd2a442ecc7b1e7d1673f5d892141d0a8",
+    "bytes": 956371
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/usr/bin/node-24",
+        "/home/participant/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/workshop/.archify/architecture-users-service-20261208-182803/candidate.json",
+        "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/workshop",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "1e837e48dac61eb53eca9608692ccfe2ba8687f2b9d0bfa051796f0402f95cf5",
+          "bytes": 7161
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 3372,
+      "command": [
+        "/usr/bin/node-24",
+        "/home/participant/.claude/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/workshop/.archify/architecture-users-service-20261208-182803/candidate.json",
+        "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/workshop",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "1eea5fc8-fa40-4a1c-bb90-c810651becfb",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/workshop/.archify/architecture-users-service-20261208-182803/candidate.json",
+        "output": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "specification": {
+          "sha256": "1e837e48dac61eb53eca9608692ccfe2ba8687f2b9d0bfa051796f0402f95cf5",
+          "bytes": 7161
+        },
+        "artifact": {
+          "sha256": "dfe497b443eac63bfeebf50547bb8debd2a442ecc7b1e7d1673f5d892141d0a8",
+          "bytes": 956371
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 320,
+      "command": [
+        "/usr/bin/node-24",
+        "/home/participant/.claude/skills/archify/bin/archify.mjs",
+        "check",
+        "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "artifact": {
+          "sha256": "dfe497b443eac63bfeebf50547bb8debd2a442ecc7b1e7d1673f5d892141d0a8",
+          "bytes": 956371
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 12,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 9,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 257,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "crowdedSides": [
+              {
+                "node": "apigw",
+                "label": "API Gateway",
+                "side": "right",
+                "relationships": 4,
+                "sidePx": 72,
+                "neededPx": 74
+              },
+              {
+                "node": "users_fn",
+                "label": "Users Lambda",
+                "side": "right",
+                "relationships": 4,
+                "sidePx": 72,
+                "neededPx": 74
+              }
+            ],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 48,
+            "emptyTopRatio": 0.047,
+            "occupiedTop": 48,
+            "viewBoxTop": 0,
+            "canvasHeight": 1026,
+            "typicalNodeHeight": 72,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "boundary",
+              "id": null
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 9,
+            "semanticTextCount": 32
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "1eea5fc8-fa40-4a1c-bb90-c810651becfb"
+      }
+    },
+    "browser-check": {
+      "status": "skipped",
+      "exitCode": 2,
+      "durationMs": 25,
+      "command": [
+        "/usr/bin/node-24",
+        "/home/participant/.claude/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "skipped",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "1eea5fc8-fa40-4a1c-bb90-c810651becfb",
+        "artifact": {
+          "path": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html",
+          "sha256": "dfe497b443eac63bfeebf50547bb8debd2a442ecc7b1e7d1673f5d892141d0a8",
+          "bytes": 956371
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "unavailable",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/chrome-unavailable",
+            "severity": "warning",
+            "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+            "subject": {
+              "artifact": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html"
+            },
+            "evidence": {
+              "executable": null
+            },
+            "supportedFixes": [
+              "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "skipped",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "readability": {
+          "status": "skipped",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "users-service.browser-check.json",
+          "files": []
+        },
+        "error": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.finalize.json",
+    "summaryReceipt": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.finalize-summary.json",
+    "browserCheckReceipt": "/workshop/.archify/architecture-users-service-20261208-182803/users-service.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-08T18:28:39.041Z",
+  "durationMs": 3793,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-08T18:04:08.911Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

@@ -24,6 +24,18 @@ the code.
 
 ## Architecture
 
+The architecture diagram is a generated Archify artifact: a standalone, interactive HTML page with
+light and dark themes, where each component carries an explanation of what it does and why.
+
+**→ [Open the architecture diagram](.archify/architecture-users-service-20261208-182803/users-service.html)**
+
+It is committed under `.archify/`, but GitHub cannot render an HTML file in the web view, so open it
+from a local clone in a browser. The Mermaid preview below is a simplified stand-in for readers on
+GitHub; the HTML artifact is the real diagram.
+
+<details>
+<summary>Inline preview (simplified)</summary>
+
 ```mermaid
 flowchart LR
     client["API Consumer<br/>HTTPS client"]
@@ -54,6 +66,8 @@ flowchart LR
     users -. "traces" .-> xray
 ```
 
+</details>
+
 The thick arrows are the primary path: a consumer holding a Cognito access token calls API Gateway,
 which runs the TOKEN authorizer on every request before proxying to the Users Lambda, which reads
 and writes the table. Dashed arrows are observability, not request flow.
@@ -74,6 +88,7 @@ page, because pagination is undefined.
 | `build/` | Lambda packages Terraform assembles. Generated, gitignored |
 | `tests/unit/` | pytest tests, with moto mocking DynamoDB |
 | `specs/` | Requirements, design and task specs — one directory per feature |
+| `.archify/` | Generated architecture diagram (standalone HTML) and its validation receipts. Committed |
 | `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
 
 ## Endpoints
