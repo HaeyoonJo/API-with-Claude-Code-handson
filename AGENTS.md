@@ -10,6 +10,7 @@ defines the infrastructure; Python 3.13 runs the Lambda functions.
 | **[docs/ONBOARDING.md](docs/ONBOARDING.md)** | **Terraform state and secret handling. Read before running any `terraform` command.** |
 | [CLAUDE.md](CLAUDE.md) | Workstation, AWS account limits, and project conventions |
 | [README.md](README.md) | Project overview and Terraform best practices |
+| [docs/WORKING-WITH-CLAUDE-CODE-en.md](docs/WORKING-WITH-CLAUDE-CODE-en.md) | The standard task process: spec → branch → implement → test → plan/apply → review → PR ([Korean](docs/WORKING-WITH-CLAUDE-CODE-ko.md)) |
 
 `docs/ONBOARDING.md` is the authoritative source for anything about state, backends, or secrets.
 Prefer it over inferring conventions from the code. Section 11 of that page lists the rules that

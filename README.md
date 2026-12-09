@@ -5,6 +5,10 @@
 > **New to this project? Read [docs/ONBOARDING.md](docs/ONBOARDING.md) first.** It covers how
 > Terraform state and secrets are handled, what is deliberately kept out of git, and how to migrate
 > from local state to a shared backend when more than one person works on the stack.
+>
+> For *how the work is done* — the standard task process and how to drive Claude Code through it —
+> see [docs/WORKING-WITH-CLAUDE-CODE-en.md](docs/WORKING-WITH-CLAUDE-CODE-en.md), or
+> [the Korean version](docs/WORKING-WITH-CLAUDE-CODE-ko.md).
 
 ### Converstation
 
@@ -119,10 +123,12 @@ tests and generated code are excluded by role — so read that as "nothing to me
 "nothing to improve".
 
 **Two caveats on all of the above.** They are HTML, and GitHub does not render HTML in its web
-view, so open them from a local clone. And this workstation has no browser, so Archify's
-`browser-check` gate was skipped on every one: `validate`, `deliver` and `check` passed, but none
-has been visually reviewed or verified at a real viewport. Installing Chrome or Chromium and
-re-running `finalize` would close both gaps and allow SVG exports that render inline here.
+view, so open them from a local clone. And Archify's `browser-check` gate did not run on any of
+them: `validate`, `deliver` and `check` passed everywhere, but the gate was `skipped` on six,
+because this workstation has no browser, and `fail`ed on the spec-traceability tree for an unrelated
+reason — a stale receipt left beside a regenerated artifact. Either way, none has been visually
+reviewed or verified at a real viewport. Installing Chrome or Chromium and re-running `finalize`
+would close both gaps and allow SVG exports that render inline here.
 
 ## Layout
 
@@ -138,6 +144,8 @@ re-running `finalize` would close both gaps and allow SVG exports that render in
 | `.claude/` | Claude Code settings and project skills: the `Stop` hook that keeps this README current, and the `test` skill |
 | `claude_sessions_backup/` | Transcripts of the sessions that built the project. Committed on purpose — see the note above on what they do and do not contain |
 | `docs/ONBOARDING.md` | State, backends and secrets. The authoritative source for all three |
+| `docs/WORKING-WITH-CLAUDE-CODE-en.md` | How to use Claude Code here, and the standard task process |
+| `docs/WORKING-WITH-CLAUDE-CODE-ko.md` | The same document in Korean |
 | `CLAUDE.md` | Workstation, AWS account limits, and project conventions — the full list |
 | `AGENTS.md` | The same rules, condensed, for agents that do not read `CLAUDE.md` |
 
